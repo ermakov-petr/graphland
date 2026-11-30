@@ -1709,7 +1709,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     actual = style(selector)
                     for key in ('family', 'size', 'weight', 'line', 'color'):
                         self.assertEqual(actual[key], body_style[key], (selector, key, width))
-                self.assertEqual(self.page.locator('.legend-list dt').all_text_contents(), ['—', 'N/A', 'Reproduced'])
+                self.assertEqual(self.page.locator('.legend-list dt').all_text_contents(), ['—', 'N/A'])
                 self.assertEqual(self.page.locator('.public-warning').inner_text(),
                                  'Note that the GitHub Issue, draft pull request, and submission discussion are public.')
                 if width >= 1280:
@@ -1862,6 +1862,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertLessEqual(bounds['x'] + bounds['width'], width)
             access = self.page.locator('#data-access .section-description')
             self.assertTrue(access.inner_text().startswith('Download the raw datasets from '))
+            self.assertIn(' (which provides all the necessary data preprocessing).', access.inner_text())
             layout = access.evaluate('''el => {
                 const loader = el.querySelector('a[href="getting-started.html"]').firstChild;
                 const phrase = document.createRange();
@@ -2437,6 +2438,36 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.assertGreater(results.count(), 0)
         for result in results.all():
             self.assertTrue(result.locator('dd').inner_text().startswith(datasets[result.locator('dt').inner_text()]+': '))
+
+    def test_reproduced_submission_shows_code_and_evidence_without_status_badges(self):
+        payload = copy.deepcopy(self.payload)
+        submission = payload['submissions'][0]
+        submission['id'] = 'atlas-reproduction-fixture'
+        submission['verification'] = 'reproduced'
+        submission['reproduction'] = {
+            'evidence_url': 'https://example.test/graphland/independent-evaluation',
+            'evaluator_ref': 'v1',
+            'reproduced_by': 'fixture-evaluator',
+            'reproduced_at': '2026-10-08',
+        }
+        payload['submissions'] = [submission]
+        self.with_payload(payload)
+        self.open()
+        row = self.page.locator('#leaderboard-body tr')
+        self.assertEqual(row.get_by_role('link', name='Code for', exact=False).get_attribute('href'),
+                         submission['training_code_url'])
+        self.assertEqual(row.get_by_text('Reproduced', exact=True).count(), 0)
+        row.locator('.model-button').click()
+        details = self.page.locator('#dialog-content')
+        self.assertEqual(details.get_by_text('Reproduced', exact=True).count(), 0)
+        self.assertEqual(details.get_by_text('Verification', exact=True).count(), 0)
+        for url in (submission['training_code_url'], submission['reproduction']['evidence_url']):
+            self.assertTrue(details.get_by_role('link', name=url, exact=True).is_visible())
+        self.page.evaluate("dispatchEvent(new Event('beforeprint'))")
+        printed = self.page.locator('.print-model-details')
+        self.assertEqual(printed.count(), 1)
+        self.assertEqual(printed.get_by_text('Reproduced', exact=True).count(), 0)
+        self.page.evaluate("dispatchEvent(new Event('afterprint'))")
 
     def test_unavailable_sort_headers_explain_the_setting_without_action_arrows(self):
         self.open('?setting=TH&task=all')

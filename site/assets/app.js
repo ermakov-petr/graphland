@@ -520,9 +520,6 @@
     const demo = isDemoSubmission(submission);
     if (demo) appendMiniBadge(extras, "Synthetic demo", "synthetic");
     if (submission.review?.status !== "approved") appendMiniBadge(extras, "Pending review");
-    if (!demo && submission.verification === "reproduced") {
-      appendMiniBadge(extras, "Reproduced", "reproduced");
-    }
     if (submission.method_type === "in_context") {
       appendMiniBadge(extras, "In-context");
     }
@@ -872,10 +869,6 @@
     return value === "maintainer_seeded" ? "Maintainer-added" : "Author submission";
   }
 
-  function verificationLabel(value) {
-    return value === "reproduced" ? "Reproduced" : "Self-reported";
-  }
-
   function methodLabel(value) {
     return value === "in_context" ? "In-context learning" : "Trained";
   }
@@ -912,11 +905,7 @@
       submission.code_availability === "available" ? "positive" : "",
     );
     addBadge(badges, provenanceLabel(submission.provenance));
-    addBadge(
-      badges,
-      demo ? "Synthetic — no model was evaluated" : verificationLabel(submission.verification),
-      !demo && submission.verification === "reproduced" ? "accent" : "",
-    );
+    if (demo) addBadge(badges, "Synthetic — no model was evaluated");
     if (submission.method_type === "in_context") {
       addBadge(badges, "In-context", "accent");
     }
@@ -969,12 +958,11 @@
     }
     appendDetail(details, "External data / pretraining", submission.external_data_pretraining);
     appendDetail(details, "Provenance", provenanceLabel(submission.provenance));
-    appendDetail(details, "Verification", demo ? "Not applicable (synthetic demo)" : verificationLabel(submission.verification));
     if (!demo && submission.reproduction) {
       appendDetail(details, "Reproduction evidence", submission.reproduction.evidence_url, submission.reproduction.evidence_url);
       appendDetail(details, "Reproduction evaluator", submission.reproduction.evaluator_ref);
-      appendDetail(details, "Reproduced by", submission.reproduction.reproduced_by);
-      appendDetail(details, "Reproduced at", submission.reproduction.reproduced_at);
+      appendDetail(details, "Reproduction author", submission.reproduction.reproduced_by);
+      appendDetail(details, "Reproduction date", submission.reproduction.reproduced_at);
     }
     appendDetail(details, "Submission date", submission.submitted_at);
     appendDetail(details, "Notes", submission.notes);

@@ -742,11 +742,6 @@ button {
   overflow-wrap: anywhere;
 }
 
-.mini-badge.reproduced {
-  background: var(--gray-200);
-  color: var(--black);
-}
-
 .metric-value {
   color: var(--black);
   font-size: inherit;
