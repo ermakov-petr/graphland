@@ -42,7 +42,7 @@ dataset = GraphLandDataset(
 )
 data = dataset[<span class="syntax-number">0</span>]
 
-model = GCN(data.num_features, hidden_channels=<span class="syntax-number">32</span>, num_layers=<span class="syntax-number">2</span>, out_channels=<span class="syntax-number">1</span>)
+model = GCN(data.x.shape[<span class="syntax-number">1</span>], hidden_channels=<span class="syntax-number">32</span>, num_layers=<span class="syntax-number">2</span>, out_channels=<span class="syntax-number">1</span>)
 optimizer = Adam(model.parameters(), lr=<span class="syntax-number">0.01</span>)
 best_val_r2 = -float(<span class="syntax-string">&quot;inf&quot;</span>)
 best_state = deepcopy(model.state_dict())
@@ -88,7 +88,7 @@ dataset = GraphLandDataset(
 )
 train_data, val_data, test_data = dataset
 
-model = GCN(train_data.num_features, hidden_channels=<span class="syntax-number">32</span>, num_layers=<span class="syntax-number">2</span>, out_channels=<span class="syntax-number">1</span>)
+model = GCN(train_data.x.shape[<span class="syntax-number">1</span>], hidden_channels=<span class="syntax-number">32</span>, num_layers=<span class="syntax-number">2</span>, out_channels=<span class="syntax-number">1</span>)
 optimizer = Adam(model.parameters(), lr=<span class="syntax-number">0.01</span>)
 best_val_r2 = -float(<span class="syntax-string">&quot;inf&quot;</span>)
 best_state = deepcopy(model.state_dict())
