@@ -171,7 +171,7 @@
         <article class="protocol-highlight">
           <span class="protocol-code">THI</span>
           <h3>Temporal High · Inductive</h3>
-          <p>Uses the TH temporal split, but in the inductive setting (with three snapshots of a temporally evolving graph). Train sees train nodes only; validation adds validation nodes; test uses the full graph snapshot.</p>
+          <p>Uses the TH temporal split, but in the inductive setting (with three snapshots of a temporally evolving graph). During training, a snapshot with only train nodes is used; during validation, a snapshot with validation nodes added is used; during test, a final full-graph snapshot is used.</p>
           <p>The boolean masks for this data split are stored in <code>split_masks_TH.csv</code>. For the inductive setting, use the same data split file, but process the data accordingly.</p>
         </article>
       </div>
