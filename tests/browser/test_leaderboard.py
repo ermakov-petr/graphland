@@ -352,7 +352,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
 
     def test_scroll_hint_tracks_mobile_edges_resize_task_and_empty_results(self):
         self.page.set_viewport_size({'width': 375, 'height': 900})
-        self.open()
+        self.open('?task=multiclass_node_classification')
         scroll = self.page.locator('.table-scroll')
         hint = self.page.locator('#table-scroll-hint')
         self.assertEqual(hint.count(), 1, 'Overflowing datasets need a visible discovery hint')
@@ -1065,7 +1065,11 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     'All datasets', 'Binary node classification',
                     'Multiclass node classification', 'Node regression',
                 ])
-                self.assertEqual(tabs.nth(2).get_attribute('aria-selected'), 'true')
+                self.assertEqual(tabs.nth(0).get_attribute('aria-selected'), 'true')
+                self.assertEqual(tabs.nth(0).get_attribute('tabindex'), '0')
+                self.assertEqual(self.page.locator('#leaderboard-panel').get_attribute('aria-labelledby'),
+                                 'task-tab-all setting-tab-RL')
+                self.assertEqual(self.page.locator('#leaderboard-head [data-sort-key]').count(), 16)
                 self.assert_dataset_tabs_fit()
                 self.assertEqual(self.page.evaluate('scrollY'), 0)
 
@@ -1126,7 +1130,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
 
     def test_tablist_preserves_modified_keys(self):
         self.open()
-        tab = self.page.locator('#task-tab-multiclass_node_classification')
+        tab = self.page.locator('#task-tab-all')
         tab.focus()
         for modifiers in ({'ctrlKey': True}, {'altKey': True}, {'metaKey': True}, {'shiftKey': True}, {'isComposing': True}):
             result = tab.evaluate('''(el,modifiers)=>{
@@ -2163,7 +2167,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                                         'missing_and_unavailable_excluded': True})
 
     def test_all_datasets_keep_individual_metrics_sorting_history_and_four_settings(self):
-        self.open('?setting=RL&task=all')
+        self.open()
         self.assertEqual(self.page.locator('#task-tab-all').get_attribute('aria-selected'), 'true')
         self.assertEqual(self.page.locator('#metric-note').count(), 0)
         keys = self.page.locator('#leaderboard-head [data-sort-key]').evaluate_all('(buttons) => buttons.map(el => el.dataset.sortKey)')
@@ -2550,7 +2554,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
     def test_held_tab_navigation_uses_one_history_entry_and_restores_final_selection(self):
         for selector, parameter, initial, final, repetitions in (
             ('#setting-tabs', 'setting', 'RL', 'THI', 19),
-            ('#task-tabs', 'task', 'multiclass_node_classification', 'all', 6),
+            ('#task-tabs', 'task', 'all', 'multiclass_node_classification', 6),
         ):
             with self.subTest(parameter=parameter):
                 self.open()

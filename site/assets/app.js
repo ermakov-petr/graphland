@@ -2,12 +2,12 @@
   "use strict";
 
   const SETTING_IDS = ["RL", "RH", "TH", "THI"];
-  const DEFAULT_TASK = "multiclass_node_classification";
+  const DEFAULT_TASK = "all";
   const DATE_SORT_KEY = "submitted_at";
   const TASK_IDS = [
     "all",
     "binary_node_classification",
-    DEFAULT_TASK,
+    "multiclass_node_classification",
     "node_regression",
   ];
 

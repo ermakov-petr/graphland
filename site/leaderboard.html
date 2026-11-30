@@ -61,9 +61,9 @@
           <div class="control-block task-control" role="group" aria-labelledby="task-tabs-label">
             <span class="visually-hidden" id="task-tabs-label">Datasets</span>
             <div class="tabs tabs-secondary" id="task-tabs" role="tablist" aria-labelledby="task-tabs-label">
-              <button id="task-tab-all" type="button" role="tab" aria-selected="false" aria-controls="leaderboard-panel" tabindex="-1" data-task="all">All datasets</button>
+              <button id="task-tab-all" type="button" role="tab" aria-selected="true" aria-controls="leaderboard-panel" tabindex="0" data-task="all">All datasets</button>
               <button id="task-tab-binary_node_classification" type="button" role="tab" aria-selected="false" aria-controls="leaderboard-panel" tabindex="-1" data-task="binary_node_classification">Binary node classification</button>
-              <button id="task-tab-multiclass_node_classification" type="button" role="tab" aria-selected="true" aria-controls="leaderboard-panel" tabindex="0" data-task="multiclass_node_classification">Multiclass node classification</button>
+              <button id="task-tab-multiclass_node_classification" type="button" role="tab" aria-selected="false" aria-controls="leaderboard-panel" tabindex="-1" data-task="multiclass_node_classification">Multiclass node classification</button>
               <button id="task-tab-node_regression" type="button" role="tab" aria-selected="false" aria-controls="leaderboard-panel" tabindex="-1" data-task="node_regression">Node regression</button>
             </div>
           </div>
@@ -97,7 +97,7 @@
           </div>
         </div>
 
-        <div id="leaderboard-panel" class="leaderboard-panel" role="tabpanel" aria-labelledby="task-tab-multiclass_node_classification setting-tab-RL" tabindex="0" hidden>
+        <div id="leaderboard-panel" class="leaderboard-panel" role="tabpanel" aria-labelledby="task-tab-all setting-tab-RL" tabindex="0" hidden>
           <p class="result-status" id="result-summary" role="status">Loading leaderboard…</p>
 
           <button class="text-button mobile-date-sort" id="mobile-date-sort" type="button" hidden disabled>Newest submissions first</button>
