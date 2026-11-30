@@ -47,7 +47,7 @@ optimizer = Adam(model.parameters(), lr=<span class="syntax-number">0.01</span>)
 best_val_r2 = -float(<span class="syntax-string">&quot;inf&quot;</span>)
 best_state = deepcopy(model.state_dict())
 
-<span class="syntax-keyword">for</span> epoch <span class="syntax-keyword">in</span> range(<span class="syntax-number">10</span>):
+<span class="syntax-keyword">for</span> epoch <span class="syntax-keyword">in</span> range(<span class="syntax-number">1000</span>):
     <span class="syntax-comment"># Use the same graph at every stage and select labels by split.</span>
     model.train()
     optimizer.zero_grad()
@@ -93,7 +93,7 @@ optimizer = Adam(model.parameters(), lr=<span class="syntax-number">0.01</span>)
 best_val_r2 = -float(<span class="syntax-string">&quot;inf&quot;</span>)
 best_state = deepcopy(model.state_dict())
 
-<span class="syntax-keyword">for</span> epoch <span class="syntax-keyword">in</span> range(<span class="syntax-number">10</span>):
+<span class="syntax-keyword">for</span> epoch <span class="syntax-keyword">in</span> range(<span class="syntax-number">1000</span>):
     <span class="syntax-comment"># Train on the training snapshot and its labeled nodes.</span>
     model.train()
     optimizer.zero_grad()
