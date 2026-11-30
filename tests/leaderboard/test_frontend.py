@@ -176,7 +176,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("not benchmark claims", normalized_html)
         self.assertNotIn("leaderboard/submissions/demo-*.json", normalized_html)
         self.assertIn("Synthetic demo", self.javascript)
-        self.assertIn('!demo && submission.verification === "reproduced"', self.javascript)
+        self.assertIn('if (demo) addBadge(badges, "Synthetic — no model was evaluated")', self.javascript)
 
         self.assertIn('submission.id.startsWith("demo-")', self.javascript)
         self.assertIn('demo ? "Demo documentation" : "Paper"', self.javascript)

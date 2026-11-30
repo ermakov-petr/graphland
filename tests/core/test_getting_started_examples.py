@@ -53,7 +53,8 @@ class GettingStartedExamplesTests(unittest.TestCase):
             snapshot['mask' if split == 'THI' else f'{stage}_mask'] = mask
             masks[stage] = mask
 
-        expected_forward_stages = ['train', 'val'] * 10 + ['test']
+        num_epochs = 1000
+        expected_forward_stages = ['train', 'val'] * num_epochs + ['test']
         seen_forward_stages = []
         seen_losses = []
         seen_scores = []
@@ -113,5 +114,5 @@ class GettingStartedExamplesTests(unittest.TestCase):
 
         load.assert_called_once_with(root='data/graphland', name='artnet-views', split=split)
         self.assertEqual(seen_forward_stages, expected_forward_stages)
-        self.assertEqual(seen_losses, ['train'] * 10)
-        self.assertEqual(seen_scores, ['val'] * 10 + ['test'])
+        self.assertEqual(seen_losses, ['train'] * num_epochs)
+        self.assertEqual(seen_scores, ['val'] * num_epochs + ['test'])

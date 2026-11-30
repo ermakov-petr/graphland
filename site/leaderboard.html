@@ -41,7 +41,7 @@
     <aside class="shell result-note" aria-labelledby="disclosure-title">
       <div>
         <h2 id="disclosure-title">How to read these results</h2>
-        <p>Results are submitted by authors or added by maintainers and reviewed for format and protocol compliance. GraphLand has no hidden test set. Unless marked “Reproduced”, results have not been independently reproduced.</p>
+        <p>Results are submitted by authors or added by maintainers and reviewed for format and protocol compliance. GraphLand has no hidden test set.</p>
       </div>
     </aside>
 
@@ -61,9 +61,9 @@
           <div class="control-block task-control" role="group" aria-labelledby="task-tabs-label">
             <span class="visually-hidden" id="task-tabs-label">Datasets</span>
             <div class="tabs tabs-secondary" id="task-tabs" role="tablist" aria-labelledby="task-tabs-label">
-              <button id="task-tab-all" type="button" role="tab" aria-selected="false" aria-controls="leaderboard-panel" tabindex="-1" data-task="all">All datasets</button>
+              <button id="task-tab-all" type="button" role="tab" aria-selected="true" aria-controls="leaderboard-panel" tabindex="0" data-task="all">All datasets</button>
               <button id="task-tab-binary_node_classification" type="button" role="tab" aria-selected="false" aria-controls="leaderboard-panel" tabindex="-1" data-task="binary_node_classification">Binary node classification</button>
-              <button id="task-tab-multiclass_node_classification" type="button" role="tab" aria-selected="true" aria-controls="leaderboard-panel" tabindex="0" data-task="multiclass_node_classification">Multiclass node classification</button>
+              <button id="task-tab-multiclass_node_classification" type="button" role="tab" aria-selected="false" aria-controls="leaderboard-panel" tabindex="-1" data-task="multiclass_node_classification">Multiclass node classification</button>
               <button id="task-tab-node_regression" type="button" role="tab" aria-selected="false" aria-controls="leaderboard-panel" tabindex="-1" data-task="node_regression">Node regression</button>
             </div>
           </div>
@@ -97,7 +97,7 @@
           </div>
         </div>
 
-        <div id="leaderboard-panel" class="leaderboard-panel" role="tabpanel" aria-labelledby="task-tab-multiclass_node_classification setting-tab-RL" tabindex="0" hidden>
+        <div id="leaderboard-panel" class="leaderboard-panel" role="tabpanel" aria-labelledby="task-tab-all setting-tab-RL" tabindex="0" hidden>
           <p class="result-status" id="result-summary" role="status">Loading leaderboard…</p>
 
           <button class="text-button mobile-date-sort" id="mobile-date-sort" type="button" hidden disabled>Newest submissions first</button>
@@ -109,7 +109,7 @@
             </table>
           </div>
           <p class="table-scroll-hint" id="table-scroll-hint" hidden>Scroll for more datasets <span aria-hidden="true">→</span></p>
-          <p class="table-footnote" id="result-footnote" hidden>Bold entries mark the highest reported mean values among the models currently shown in each dataset column. A result also ties for first if its mean ± standard deviation interval overlaps that of a result with the highest mean.</p>
+          <p class="table-footnote" id="result-footnote" hidden>Bold entries mark the highest reported mean values among the models currently shown in each dataset column. A result ties for first and is also bolded if its mean ± standard deviation interval overlaps that of a result with the highest mean.</p>
 
           <div class="empty-state" id="empty-state" hidden>
             <h3>No results yet</h3>
@@ -144,7 +144,6 @@
         <dl class="legend-list">
           <div><dt>—</dt><dd>The model submission does not include a result for this dataset.</dd></div>
           <div><dt>N/A</dt><dd>The dataset does not support the selected experimental setting.</dd></div>
-          <div><dt>Reproduced</dt><dd>The result was independently reproduced, rather than only format-reviewed.</dd></div>
         </dl>
     </section>
 
@@ -172,7 +171,7 @@
         <article class="protocol-highlight">
           <span class="protocol-code">THI</span>
           <h3>Temporal High · Inductive</h3>
-          <p>Uses the TH temporal split, but in the inductive setting (with three snapshots of a temporally evolving graph). Train sees train nodes only; validation adds validation nodes; test uses the full graph snapshot.</p>
+          <p>Uses the TH temporal split, but in the inductive setting (with three snapshots of a temporally evolving graph). During training, a snapshot with only train nodes is used; during validation, a snapshot with validation nodes added is used; during test, a final full-graph snapshot is used.</p>
           <p>The boolean masks for this data split are stored in <code>split_masks_TH.csv</code>. For the inductive setting, use the same data split file, but process the data accordingly.</p>
         </article>
       </div>

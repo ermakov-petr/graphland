@@ -29,7 +29,7 @@ python scripts/leaderboard/build.py --allow-pending --output _site-demo \
   --submissions-dir tests/leaderboard/fixtures/demo_submissions
 ~~~
 
-Demo records retain their explicit synthetic/non-benchmark notices and display a local Synthetic demo badge. They may exercise review/reproduction UI states but are never scientific evidence.
+Demo records retain their explicit synthetic/non-benchmark notices and display a local Synthetic demo badge. They may exercise review and model detail states but are never scientific evidence.
 
 For browser behavior and scientific CPU checks use a separate environment:
 

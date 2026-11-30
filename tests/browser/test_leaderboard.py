@@ -352,7 +352,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
 
     def test_scroll_hint_tracks_mobile_edges_resize_task_and_empty_results(self):
         self.page.set_viewport_size({'width': 375, 'height': 900})
-        self.open()
+        self.open('?task=multiclass_node_classification')
         scroll = self.page.locator('.table-scroll')
         hint = self.page.locator('#table-scroll-hint')
         self.assertEqual(hint.count(), 1, 'Overflowing datasets need a visible discovery hint')
@@ -1065,7 +1065,11 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     'All datasets', 'Binary node classification',
                     'Multiclass node classification', 'Node regression',
                 ])
-                self.assertEqual(tabs.nth(2).get_attribute('aria-selected'), 'true')
+                self.assertEqual(tabs.nth(0).get_attribute('aria-selected'), 'true')
+                self.assertEqual(tabs.nth(0).get_attribute('tabindex'), '0')
+                self.assertEqual(self.page.locator('#leaderboard-panel').get_attribute('aria-labelledby'),
+                                 'task-tab-all setting-tab-RL')
+                self.assertEqual(self.page.locator('#leaderboard-head [data-sort-key]').count(), 16)
                 self.assert_dataset_tabs_fit()
                 self.assertEqual(self.page.evaluate('scrollY'), 0)
 
@@ -1126,7 +1130,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
 
     def test_tablist_preserves_modified_keys(self):
         self.open()
-        tab = self.page.locator('#task-tab-multiclass_node_classification')
+        tab = self.page.locator('#task-tab-all')
         tab.focus()
         for modifiers in ({'ctrlKey': True}, {'altKey': True}, {'metaKey': True}, {'shiftKey': True}, {'isComposing': True}):
             result = tab.evaluate('''(el,modifiers)=>{
@@ -1709,7 +1713,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     actual = style(selector)
                     for key in ('family', 'size', 'weight', 'line', 'color'):
                         self.assertEqual(actual[key], body_style[key], (selector, key, width))
-                self.assertEqual(self.page.locator('.legend-list dt').all_text_contents(), ['—', 'N/A', 'Reproduced'])
+                self.assertEqual(self.page.locator('.legend-list dt').all_text_contents(), ['—', 'N/A'])
                 self.assertEqual(self.page.locator('.public-warning').inner_text(),
                                  'Note that the GitHub Issue, draft pull request, and submission discussion are public.')
                 if width >= 1280:
@@ -1862,6 +1866,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertLessEqual(bounds['x'] + bounds['width'], width)
             access = self.page.locator('#data-access .section-description')
             self.assertTrue(access.inner_text().startswith('Download the raw datasets from '))
+            self.assertIn(' (which provides all the necessary data preprocessing).', access.inner_text())
             layout = access.evaluate('''el => {
                 const loader = el.querySelector('a[href="getting-started.html"]').firstChild;
                 const phrase = document.createRange();
@@ -2162,7 +2167,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                                         'missing_and_unavailable_excluded': True})
 
     def test_all_datasets_keep_individual_metrics_sorting_history_and_four_settings(self):
-        self.open('?setting=RL&task=all')
+        self.open()
         self.assertEqual(self.page.locator('#task-tab-all').get_attribute('aria-selected'), 'true')
         self.assertEqual(self.page.locator('#metric-note').count(), 0)
         keys = self.page.locator('#leaderboard-head [data-sort-key]').evaluate_all('(buttons) => buttons.map(el => el.dataset.sortKey)')
@@ -2438,6 +2443,36 @@ class LeaderboardBrowserTests(unittest.TestCase):
         for result in results.all():
             self.assertTrue(result.locator('dd').inner_text().startswith(datasets[result.locator('dt').inner_text()]+': '))
 
+    def test_reproduced_submission_shows_code_and_evidence_without_status_badges(self):
+        payload = copy.deepcopy(self.payload)
+        submission = payload['submissions'][0]
+        submission['id'] = 'atlas-reproduction-fixture'
+        submission['verification'] = 'reproduced'
+        submission['reproduction'] = {
+            'evidence_url': 'https://example.test/graphland/independent-evaluation',
+            'evaluator_ref': 'v1',
+            'reproduced_by': 'fixture-evaluator',
+            'reproduced_at': '2026-10-08',
+        }
+        payload['submissions'] = [submission]
+        self.with_payload(payload)
+        self.open()
+        row = self.page.locator('#leaderboard-body tr')
+        self.assertEqual(row.get_by_role('link', name='Code for', exact=False).get_attribute('href'),
+                         submission['training_code_url'])
+        self.assertEqual(row.get_by_text('Reproduced', exact=True).count(), 0)
+        row.locator('.model-button').click()
+        details = self.page.locator('#dialog-content')
+        self.assertEqual(details.get_by_text('Reproduced', exact=True).count(), 0)
+        self.assertEqual(details.get_by_text('Verification', exact=True).count(), 0)
+        for url in (submission['training_code_url'], submission['reproduction']['evidence_url']):
+            self.assertTrue(details.get_by_role('link', name=url, exact=True).is_visible())
+        self.page.evaluate("dispatchEvent(new Event('beforeprint'))")
+        printed = self.page.locator('.print-model-details')
+        self.assertEqual(printed.count(), 1)
+        self.assertEqual(printed.get_by_text('Reproduced', exact=True).count(), 0)
+        self.page.evaluate("dispatchEvent(new Event('afterprint'))")
+
     def test_unavailable_sort_headers_explain_the_setting_without_action_arrows(self):
         self.open('?setting=TH&task=all')
         unavailable = self.page.locator('.sort-button:disabled')
@@ -2519,7 +2554,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
     def test_held_tab_navigation_uses_one_history_entry_and_restores_final_selection(self):
         for selector, parameter, initial, final, repetitions in (
             ('#setting-tabs', 'setting', 'RL', 'THI', 19),
-            ('#task-tabs', 'task', 'multiclass_node_classification', 'all', 6),
+            ('#task-tabs', 'task', 'all', 'multiclass_node_classification', 6),
         ):
             with self.subTest(parameter=parameter):
                 self.open()
