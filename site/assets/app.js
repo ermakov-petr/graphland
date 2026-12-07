@@ -48,7 +48,6 @@
     elements.panel = document.getElementById("leaderboard-panel");
     elements.controls = document.getElementById("leaderboard-controls");
     elements.fallback = document.getElementById("leaderboard-fallback");
-    elements.viewResults = document.getElementById("view-results-link");
     elements.resultSummary = document.getElementById("result-summary");
     elements.tableScroll = document.querySelector(".table-scroll");
     elements.tableHint = document.getElementById("table-scroll-hint");
@@ -1248,7 +1247,6 @@
     elements.controls.hidden = false;
     elements.panel.hidden = false;
     elements.fallback.hidden = true;
-    elements.viewResults.setAttribute("href", "#leaderboard-controls");
     const revealInitialSection = prepareInitialSectionReveal();
     const loading = loadLeaderboard();
     // A delayed script must not remove a focused static download link silently.

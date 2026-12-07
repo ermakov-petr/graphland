@@ -712,7 +712,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     if action == 'wheel': page.mouse.wheel(0, -200)
                     elif action == 'keyboard': page.keyboard.press('PageUp')
                     elif action == 'pointer': page.locator('h1').click()
-                    elif action == 'focus': page.locator('#view-results-link').focus()
+                    elif action == 'focus': page.locator('#submit-results-link').focus()
                     elif action == 'fragment': page.evaluate('location.hash="#submit"')
                     elif action == 'print':
                         page.evaluate('dispatchEvent(new Event("beforeprint"));dispatchEvent(new Event("afterprint"))')
@@ -725,7 +725,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     page.wait_for_timeout(100)
                     self.assertEqual(page.evaluate('sectionReveals'), ['protocol'] if action == 'none' else [])
                     if action == 'focus':
-                        self.assertEqual(page.evaluate('document.activeElement.id'), 'view-results-link')
+                        self.assertEqual(page.evaluate('document.activeElement.id'), 'submit-results-link')
                 finally:
                     page.close()
 
@@ -774,34 +774,25 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 if availability == 'unavailable':
                     self.assertIn('Not published', row.inner_text())
 
-    def test_view_results_anchor_focuses_visible_controls(self):
+    def test_intro_actions_lead_to_table_controls_in_keyboard_order(self):
         for width in (1280, 375):
             with self.subTest(width=width):
                 self.page.set_viewport_size({'width': width, 'height': 900})
                 self.open('?setting=RH&task=binary_node_classification')
-                link = self.page.locator('#view-results-link')
-                self.assertEqual(link.count(), 1, 'The page intro needs a direct route to the comparison controls')
-                self.assertEqual(link.get_attribute('href'), '#leaderboard-controls')
-                link.focus()
-                link.press('Enter')
-                self.page.wait_for_function("document.activeElement.id === 'leaderboard-controls'")
-                self.page.wait_for_function('''() => {
-                    const controls=document.getElementById('leaderboard-controls').getBoundingClientRect();
-                    const header=document.querySelector('.site-header').getBoundingClientRect();
-                    return controls.top >= header.bottom && controls.bottom <= innerHeight;
-                }''')
-                controls_bounds = self.page.locator('#leaderboard-controls').bounding_box()
-                self.assertTrue(self.page.url.endswith('#leaderboard-controls'))
+                actions = self.page.locator('.page-intro .page-actions')
+                self.assertEqual(actions.get_by_role('link').count(), 2)
+                actions.get_by_role('link', name='Submit results', exact=True).focus()
+                self.page.keyboard.press('Tab')
+                download = actions.get_by_role('link', name='Download spreadsheet', exact=True)
+                self.assertTrue(download.evaluate('link => link === document.activeElement'))
                 self.assertEqual(self.page.locator('#setting-tab-RH').get_attribute('aria-selected'), 'true')
                 self.assertEqual(self.page.locator('#task-tab-binary_node_classification').get_attribute('aria-selected'), 'true')
                 self.page.keyboard.press('Tab')
                 self.assertEqual(self.page.evaluate('document.activeElement.id'), 'task-tab-binary_node_classification')
                 self.page.keyboard.press('Tab')
                 self.assertEqual(self.page.evaluate('document.activeElement.id'), 'setting-tab-RH')
-                self.brand_observations.append({'check': 'view_results_anchor', 'width': width,
-                                                'focused_controls_id': 'leaderboard-controls',
-                                                'next_tab_focus': self.page.evaluate('document.activeElement.id'),
-                                                'controls': controls_bounds})
+                self.brand_observations.append({'check': 'intro_to_results_keyboard_order', 'width': width,
+                                                'next_tab_focus': self.page.evaluate('document.activeElement.id')})
 
     def test_sort_keeps_keyboard_focus_and_numeric_order(self):
         self.open()
@@ -1696,7 +1687,6 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 download = '.page-actions a[download]'
                 self.page.mouse.move(0, 0)
                 self.assertEqual(style(download), action_style)
-                self.assertEqual(style('#view-results-link'), action_style)
                 self.page.locator(download).hover()
                 self.page.wait_for_function("getComputedStyle(document.querySelector('.page-actions a[download]')).backgroundColor==='rgb(26, 26, 26)'")
                 self.assertEqual(style(download), hover_style)
@@ -2582,8 +2572,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertTrue(page.locator('#leaderboard-fallback').is_visible())
                     self.assertFalse(page.locator('#leaderboard-panel').is_visible())
                     self.assertFalse(page.locator('#leaderboard-controls').is_visible())
-                    self.assertEqual(page.locator('#view-results-link').get_attribute('href'), '#leaderboard')
-                    page.locator('#view-results-link').click()
+                    page.locator('.footer-links a[href="#leaderboard"]').click()
                     self.assertTrue(page.url.endswith('#leaderboard'))
                     for filename in ('leaderboard.csv','leaderboard.xlsx'):
                         link = page.locator('#leaderboard-fallback a[href="'+filename+'"]')
@@ -2880,7 +2869,6 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     page.wait_for_function("document.querySelector('#leaderboard-panel').getAttribute('aria-busy')==='false'")
                     self.assertFalse(page.locator('#leaderboard-fallback').is_visible())
                     self.assertTrue(page.locator('#leaderboard-panel').is_visible())
-                    self.assertEqual(page.locator('#view-results-link').get_attribute('href'), '#leaderboard-controls')
                     if target.startswith('#leaderboard-fallback'):
                         self.assertEqual(page.evaluate('document.activeElement.id'), 'leaderboard-panel')
                     else:
