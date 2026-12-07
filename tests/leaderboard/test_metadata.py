@@ -71,11 +71,7 @@ class MetadataTests(unittest.TestCase):
 
     def test_metric_storage_and_display_scales_are_separate(self) -> None:
         for dataset in self.datasets_document["datasets"]:
-            if dataset["metric"] in {"accuracy", "average_precision"}:
-                self.assertEqual(dataset["display"]["style"], "percentage")
-            else:
-                self.assertEqual(dataset["metric"], "r2")
-                self.assertEqual(dataset["display"]["style"], "number")
+            self.assertEqual(dataset["display"]["style"], "percentage")
 
     def test_setting_availability_is_exact(self) -> None:
         datasets = {item["id"]: item for item in self.datasets_document["datasets"]}

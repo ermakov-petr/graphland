@@ -130,8 +130,8 @@ class FrontendContractTests(unittest.TestCase):
         formatter = self.javascript.split("function formatMetric", 1)[1].split("function submissionName", 1)[0]
         self.assertIn('display.style === "percentage" ? 100 : 1', formatter)
         self.assertNotIn("%", formatter)
-        self.assertIn("result.value * multiplier", formatter)
-        self.assertIn("result.std * multiplier", formatter)
+        self.assertIn("formatScaledValue(result.value, multiplier, decimals)", formatter)
+        self.assertIn("formatScaledValue(result.std, multiplier, decimals)", formatter)
         self.assertIn('return "—"', formatter)
         self.assertIn("±", formatter)
 

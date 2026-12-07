@@ -177,6 +177,15 @@
     return difference - combinedDeviation <= Math.min(meanTolerance, intervalTolerance);
   }
 
+  function formatScaledValue(value, multiplier, decimals) {
+    const scaled = value * multiplier;
+    if (Number.isFinite(scaled)) return scaled.toFixed(decimals);
+
+    // Keep an extreme finite coefficient or deviation readable after scaling by 100.
+    const [significand, exponent] = value.toExponential(decimals).split("e");
+    return `${significand}e+${Number(exponent) + 2}`;
+  }
+
   function formatMetric(result, dataset) {
     if (!result || !dataset || !Number.isFinite(result.value)) {
       return "—";
@@ -185,10 +194,10 @@
     const display = dataset.display || {};
     const decimals = Number.isInteger(display.decimals) ? display.decimals : 3;
     const multiplier = display.style === "percentage" ? 100 : 1;
-    const value = (result.value * multiplier).toFixed(decimals);
+    const value = formatScaledValue(result.value, multiplier, decimals);
 
     if (Number.isFinite(result.std)) {
-      const std = (result.std * multiplier).toFixed(decimals);
+      const std = formatScaledValue(result.std, multiplier, decimals);
       return `${value} ± ${std}`;
     }
     return value;

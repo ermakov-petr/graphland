@@ -555,7 +555,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.wait_for_function("!document.getElementById('catalog-scroll-hint').hidden")
         self.assertIn('catalog-scroll-hint', viewport.get_attribute('aria-describedby'))
         self.assertTrue(self.page.get_by_text('AP is average precision and R² is the coefficient of determination.',
-                                            exact=False).is_visible())
+                                            exact=True).is_visible())
         hint_box = hint.bounding_box()
         table_top = viewport.bounding_box()['y']
         self.assertLessEqual(hint_box['y'] + hint_box['height'], table_top)
@@ -2162,6 +2162,8 @@ class LeaderboardBrowserTests(unittest.TestCase):
         # Adjacent floating-point means can be far apart relative to the reported deviations.
         self.page.get_by_role('tab', name='THI', exact=True).click()
         assert_emphasis(tied=set())
+        first_model = self.page.locator('#leaderboard-body tr').filter(has_text=payload['submissions'][0]['model_name'])
+        self.assertEqual(first_model.locator('td[aria-label^="hm-prices:"]').inner_text(), '-1.00e+310 ± 1.00')
         self.brand_observations.append({'check': 'negative_r2_mean_and_interval_ties', 'raw_means': means,
                                         'boundary_included': True, 'no_chaining': True,
                                         'missing_deviations_excluded': True, 'refilter_recomputes_best': True,
@@ -2216,13 +2218,15 @@ class LeaderboardBrowserTests(unittest.TestCase):
     def test_print_records_preserve_order_labels_values_and_best_emphasis(self):
         self.open('?task=all')
         atlas = self.page.locator('#leaderboard-body tr').filter(has_text='Demo Atlas GNN')
-        for dataset, expected_score in (('hm-categories', '78.10 ± 0.60'),
-                                        ('tolokers-2', '52.20 ± 1.20'),
-                                        ('hm-prices', '0.214 ± 0.018')):
+        scores = {'hm-categories': '78.10 ± 0.60', 'tolokers-2': '52.20 ± 1.20',
+                  'hm-prices': '21.40 ± 1.80', 'city-roads-M': '-8.40 ± 2.50'}
+        self.assertIn('Scores and standard deviations are multiplied by 100 for display. R² can be negative.',
+                      self.page.locator('#result-footnote').inner_text())
+        for dataset, expected_score in scores.items():
             self.assertEqual(atlas.locator(f'td[aria-label^="{dataset}:"]').inner_text(), expected_score)
         atlas.locator('.model-button').click()
         details = self.page.locator('#dialog-content').inner_text()
-        for score in ('78.10 ± 0.60', '52.20 ± 1.20', '0.214 ± 0.018'):
+        for score in scores.values():
             self.assertIn(score, details)
         self.page.locator('#model-dialog [data-dialog-close]').click()
 
@@ -2716,7 +2720,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.open('?task=node_regression&sort=web-traffic&order=desc')
                 row=self.page.locator('#leaderboard-body tr').filter(has=self.page.locator('.model-button strong',has_text='Demo Atlas GNN'))
                 cell=row.locator('td.metric-value').last
-                self.assertEqual(cell.inner_text(),'-123456789.123 ± 987654321.987')
+                self.assertEqual(cell.inner_text(), '-12345678912.30 ± 98765432198.70')
                 geometry=cell.evaluate('''e=>{const r=document.createRange();r.selectNodeContents(e);const c=e.getBoundingClientRect();return {left:c.left,right:c.right,lines:[...r.getClientRects()].map(x=>({left:x.left,right:x.right}))};}''')
                 if width != 496:
                     self.assertGreaterEqual(len(geometry['lines']),2)

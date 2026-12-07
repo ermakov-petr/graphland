@@ -69,7 +69,7 @@ The separate Linux `dgl-cpu` CI job exercises all seven existing graph models wi
 | Binary classification | AP | tolokers-2, city-reviews, artnet-exp, web-fraud |
 | Regression | R² | hm-prices, avazu-ctr, city-roads-M, city-roads-L, twitch-views, artnet-views, web-traffic |
 
-Higher is better. There is no aggregate rank across different metrics. Accuracy and AP are stored as fractions in [0, 1]. The site shows them on a 0–100 scale without a percent sign. R² is shown as a finite raw coefficient at most 1, with no fixed lower bound. The paper tables multiply all metrics by 100, so a paper R² value of 62.66 corresponds to 0.6266 on the site. Standard deviations use the same scale as their metrics.
+Higher is better. There is no aggregate rank across different metrics. Accuracy and AP are stored as fractions in [0, 1]. R² is stored as a finite coefficient at most 1, with no fixed lower bound. The leaderboard multiplies all metrics and their standard deviations by 100 for display, without a percent sign. For example, an R² of 0.6266 is displayed as 62.66. Submissions and data exports use canonical units.
 
 std is sample standard deviation (ddof=1); it needs at least two successful runs. Omit it when unavailable. Counts describe successful contributing runs, while research logs retain attempted/failed run details. The training code starts checkpoint selection at negative infinity, checks finite metrics and excludes failed runs/trials. --min_successful_runs declares the eligibility threshold before execution; it does not increase the attempt budget or manufacture a score.
 

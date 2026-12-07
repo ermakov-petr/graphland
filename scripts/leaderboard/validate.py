@@ -178,10 +178,7 @@ def validate_datasets(document: Mapping[str, Any], schema: Optional[Mapping[str,
 
         display = dataset.get("display")
         _require(isinstance(display, dict), f"{dataset_id}.display must be an object")
-        if expected_metric in {"accuracy", "average_precision"}:
-            _require(display.get("style") == "percentage", f"{dataset_id} must display its [0, 1] metric as a percentage")
-        else:
-            _require(display.get("style") == "number", f"{dataset_id} must display R² without percentage scaling")
+        _require(display.get("style") == "percentage", f"{dataset_id} must use a display multiplier of 100")
         _require(
             isinstance(display.get("decimals"), int) and 0 <= display["decimals"] <= 8,
             f"{dataset_id}.display.decimals must be an integer from 0 to 8",
