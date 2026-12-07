@@ -69,7 +69,7 @@ class SectionsContractTests(unittest.TestCase):
                 intro_inventory.feed(intro.group())
                 leads = [attrs for tag, attrs in intro_inventory.elements
                          if tag == "p" and "page-lead" in str(attrs.get("class", "")).split()]
-                self.assertEqual(len(leads), 1)
+                self.assertEqual(len(leads), 0 if marker == "home" else 1)
                 nav = re.search(r'<nav\b[^>]*class="[^"]*project-navigation[^\"]*"[^>]*>.*?</nav>', source, re.DOTALL)
                 self.assertIsNotNone(nav)
                 header = re.search(r"<header\b[^>]*>.*?</header>", source, re.DOTALL)

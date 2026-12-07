@@ -1606,16 +1606,17 @@ class LeaderboardBrowserTests(unittest.TestCase):
                         const activeStyle=getComputedStyle(active);
                         const h2=document.querySelector(h2Selector);
                         const h2Bounds=h2.getBoundingClientRect();
-                        const leadStyle=getComputedStyle(intro.querySelector('.page-lead'));
+                        const lead=intro.querySelector('.page-lead');
+                        const leadStyle=lead ? getComputedStyle(lead) : null;
                         const borderColor=activeStyle.borderBottomColor;
                         const transparentBorder=borderColor==='transparent'
                             || /^rgba\([^)]*,\s*0(?:\.0+)?\)$/.test(borderColor);
-                        return {h1:measure(intro.querySelector('h1')),lead:measure(intro.querySelector('.page-lead')),
+                        return {h1:measure(intro.querySelector('h1')),lead:lead ? measure(lead) : null,
                             h2:measure(h2),h2Selector,h2Renderable:h2Bounds.width>1 && h2Bounds.height>1
                                 && getComputedStyle(h2).visibility==='visible',
                             nav:measure(normal),activeNav:measure(active),
                             introPadding:{top:introStyle.paddingTop,bottom:introStyle.paddingBottom},
-                            leadMargin:{top:leadStyle.marginTop,bottom:leadStyle.marginBottom},
+                            leadMargin:leadStyle ? {top:leadStyle.marginTop,bottom:leadStyle.marginBottom} : null,
                             activeColor:activeStyle.color,normalColor:getComputedStyle(normal).color,
                             activeDecoration:activeStyle.textDecorationLine,
                             activeBorderWidth:parseFloat(activeStyle.borderBottomWidth),
@@ -1636,8 +1637,6 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertAlmostEqual(styles['h1']['line'], h1_line, delta=.05)
                     self.assertEqual(styles['h1']['weight'], 500)
                     self.assertIn('YSText', styles['h1']['family'])
-                    self.assertAlmostEqual(styles['lead']['size'], lead_size, delta=.05)
-                    self.assertIn('Merriweather', styles['lead']['family'])
                     self.assertTrue(styles['h2Renderable'], 'Compare rendered content headings, not visually hidden labels')
                     self.assertAlmostEqual(styles['h2']['size'], h2_size, delta=.05)
                     self.assertAlmostEqual(styles['nav']['size'], nav_size, delta=.05)
@@ -1650,10 +1649,12 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertEqual(len(set(active_rgb)), 1, 'The current section uses neutral gray')
                     self.assertGreater(active_rgb[0], normal_rgb[0])
                     self.assertLess(active_rgb[0], 255)
-                    self.assertEqual(styles['leadMargin']['top'], '32px' if width > 1600 else '20px')
-                    parity = {key: styles[key] for key in ('lead', 'h2', 'nav', 'activeNav', 'introPadding', 'leadMargin')}
+                    parity = {key: styles[key] for key in ('h2', 'nav', 'activeNav', 'introPadding')}
                     if marker != 'home':
-                        parity['h1'] = styles['h1']
+                        self.assertAlmostEqual(styles['lead']['size'], lead_size, delta=.05)
+                        self.assertIn('Merriweather', styles['lead']['family'])
+                        self.assertEqual(styles['leadMargin']['top'], '32px' if width > 1600 else '20px')
+                        parity.update({key: styles[key] for key in ('h1', 'lead', 'leadMargin')})
                     if shared_styles is None:
                         shared_styles = parity
                     else:
