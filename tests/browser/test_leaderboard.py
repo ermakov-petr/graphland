@@ -1549,7 +1549,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         pages = [('index.html', 'Home', 'home', 'GraphLand'),
                  ('datasets.html', 'Datasets', 'datasets', 'Datasets'),
                  ('leaderboard.html', 'Leaderboard', 'leaderboard', 'Leaderboard'),
-                 ('getting-started.html', 'Getting Started', 'getting-started', 'Getting Started')]
+                 ('getting-started.html', 'Get Started', 'getting-started', 'Get Started')]
         visits = []
         self.brand_observations.append({'check': 'four_native_pages_and_history', 'visits': visits})
         for width in (320, 375, 1280, 1920):
@@ -1672,7 +1672,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertEqual(self.page.locator('.project-navigation [aria-current="page"]').inner_text(), 'Leaderboard')
                 self.page.go_forward()
                 self.page.wait_for_url(self.base + 'getting-started.html')
-                self.assertEqual(self.page.locator('.project-navigation [aria-current="page"]').inner_text(), 'Getting Started')
+                self.assertEqual(self.page.locator('.project-navigation [aria-current="page"]').inner_text(), 'Get Started')
 
     def test_editorial_sections_tables_and_actions_share_styles_across_pages(self):
         self.page.emulate_media(reduced_motion='reduce')

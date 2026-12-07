@@ -16,7 +16,7 @@ from test_frontend import DocumentInventory
 PAGES = {"index.html": ("home", "Home", "GraphLand"),
          "datasets.html": ("datasets", "Datasets", "Datasets"),
          "leaderboard.html": ("leaderboard", "Leaderboard", "Leaderboard"),
-         "getting-started.html": ("getting-started", "Getting Started", "Getting Started")}
+         "getting-started.html": ("getting-started", "Get Started", "Get Started")}
 
 
 class CodeInventory(HTMLParser):

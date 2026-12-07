@@ -153,7 +153,7 @@ Official resources: [paper](https://arxiv.org/abs/2409.14500), [official code](h
 
 ## Project pages
 
-The public site has four native static pages: Home (`index.html`), Datasets (`datasets.html`), Leaderboard (`leaderboard.html`) and Getting Started (`getting-started.html`). Each shares the original linked Research logo and a separate project navigation with `aria-current`. Source HTML remains readable without JavaScript on informational pages. The builder copies all flat HTML pages and adds deterministic content versions to CSS/JS URLs.
+The public site has four native static pages: Home (`index.html`), Datasets (`datasets.html`), Leaderboard (`leaderboard.html`) and Get Started (`getting-started.html`). Each shares the original linked Research logo and a separate project navigation with `aria-current`. Source HTML remains readable without JavaScript on informational pages. The builder copies all flat HTML pages and adds deterministic content versions to CSS/JS URLs.
 
 Old root links carrying leaderboard query state or leaderboard anchors redirect to the new leaderboard route without dropping query parameters or the fragment. The All datasets view presents each dataset's own Accuracy/AP/R² column. Sorting by a metric uses one dataset at a time. HPO metadata summarizes actual per-result budgets, with unknown values kept unknown and mixed budgets shown as Varies. Small screens keep the metadata in each model's detail card.
 
