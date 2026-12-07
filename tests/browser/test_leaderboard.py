@@ -273,7 +273,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         status = self.page.locator('#filter-status')
         self.assertEqual(status.count(), 1, 'Applied filters need a dedicated visible status')
         self.assertEqual(status.get_attribute('role'), 'status')
-        self.page.locator('label.toggle').click()
+        self.page.locator('label[for="code-filter"]').click()
         self.assertTrue(self.page.locator('#code-filter').is_checked())
         self.assertEqual(self.page.locator('#leaderboard-body .model-button strong').all_text_contents(), names_before)
         self.assertTrue(status.is_visible())
@@ -287,7 +287,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.with_payload(payload)
         self.open()
         self.assertEqual(self.page.locator('#leaderboard-body tr').count(), 3)
-        self.page.locator('label.toggle').click()
+        self.page.locator('label[for="code-filter"]').click()
         expected_names = [submission['model_name'] for submission in payload['submissions']
                           if submission['code_availability'] == 'available']
         actual_names = self.page.locator('#leaderboard-body .model-button strong').all_text_contents()
@@ -312,24 +312,27 @@ class LeaderboardBrowserTests(unittest.TestCase):
         payload = copy.deepcopy(self.payload)
         payload['config']['default_filters']['only_models_with_code'] = True
         self.with_payload(payload)
-        self.open('?setting=RH&task=binary_node_classification&sort=city-reviews&order=desc&q=Atlas')
+        self.open('?setting=RH&task=binary_node_classification&sort=city-reviews&order=desc&q=Atlas&hide_na=0')
         self.assertTrue(self.page.locator('#code-filter').is_checked())
         reset = self.page.locator('#reset-filters')
         self.assertEqual(reset.count(), 1, 'Active filters need an accessible reset control')
         self.assertTrue(reset.is_visible())
         self.page.locator('#code-filter').focus()
         self.page.keyboard.press('Tab')
+        self.assertEqual(self.page.evaluate('document.activeElement.id'), 'hide-na-filter')
+        self.page.keyboard.press('Tab')
         self.assertEqual(self.page.evaluate('document.activeElement.id'), 'reset-filters')
         self.page.keyboard.press('Enter')
         self.page.wait_for_function("document.activeElement.id === 'model-search'")
         self.assertEqual(self.page.locator('#model-search').input_value(), '')
         self.assertFalse(self.page.locator('#code-filter').is_checked())
+        self.assertFalse(self.page.locator('#hide-na-filter').is_checked())
         self.assertFalse(reset.is_visible())
         self.assertEqual(self.page.locator('#setting-tab-RH').get_attribute('aria-selected'), 'true')
         self.assertEqual(self.page.locator('#task-tab-binary_node_classification').get_attribute('aria-selected'), 'true')
         self.assertEqual(self.page.locator('[data-sort-key="city-reviews"]').locator('..').get_attribute('aria-sort'), 'descending')
         expected = {'setting': 'RH', 'task': 'binary_node_classification', 'sort': 'city-reviews',
-                    'order': 'desc', 'code': '0'}
+                    'order': 'desc', 'code': '0', 'hide_na': '0'}
         query_after_reset = self.page.evaluate('Object.fromEntries(new URL(location.href).searchParams)')
         self.assertEqual(query_after_reset, expected)
         self.page.reload()
@@ -991,7 +994,9 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.go_back()
         self.page.locator('[data-sort-key="city-reviews"]').focus()
         self.page.go_forward()
-        self.assertTrue(self.page.locator('[data-sort-key="city-reviews"]').is_disabled())
+        self.assertEqual(self.page.locator('[data-sort-key="city-reviews"]').count(), 0)
+        self.assertEqual(self.page.locator('[data-sort-key="submitted_at"]').locator('..').get_attribute('aria-sort'),
+                         'descending')
         self.assertEqual(self.page.evaluate('document.activeElement.dataset.sortKey'), 'model')
 
     def test_logo_header_keyboard_order_and_content_remain_available_across_breakpoints(self):
@@ -1253,7 +1258,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
             self.open()
             for checked in (False, True):
                 self.page.locator('#code-filter').set_checked(checked)
-                colors = self.page.locator('.toggle').evaluate('''e=>{
+                colors = self.page.locator('label[for="code-filter"]').evaluate('''e=>{
                     const track=getComputedStyle(e.querySelector('.toggle-track')),thumb=getComputedStyle(e.querySelector('.toggle-track span'));
                     return {track:track.backgroundColor,thumb:thumb.backgroundColor,canvas:getComputedStyle(document.body).backgroundColor,border:track.borderStyle,borderWidth:parseFloat(track.borderWidth)};
                 }''')
@@ -1285,7 +1290,8 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.page.locator('#model-search').focus()
                 self.page.keyboard.press('Tab')
                 self.assertEqual(self.page.evaluate('document.activeElement.id'), 'code-filter')
-                self.assertNotEqual(self.page.locator('.toggle-track').evaluate('(e)=>getComputedStyle(e).outlineStyle'), 'none')
+                code_track = self.page.locator('#code-filter + .toggle-track')
+                self.assertNotEqual(code_track.evaluate('(e)=>getComputedStyle(e).outlineStyle'), 'none')
                 self.page.keyboard.press('Space')
                 self.assertFalse(self.page.locator('#code-filter').is_checked())
                 self.page.locator('.model-button').first.click()
@@ -1331,12 +1337,14 @@ class LeaderboardBrowserTests(unittest.TestCase):
             with self.subTest(width=width):
                 self.page.set_viewport_size({'width': width, 'height': 900})
                 self.open()
-                toggle = self.page.locator('.toggle')
-                self.assertGreaterEqual(toggle.bounding_box()['height'], 44)
-                self.page.locator('#code-filter').uncheck()
                 # The padding above the visual track must also activate the label.
-                toggle.click(position={'x': 10, 'y': 2})
-                self.assertTrue(self.page.locator('#code-filter').is_checked())
+                for control_id in ('code-filter', 'hide-na-filter'):
+                    toggle = self.page.locator(f'label[for="{control_id}"]')
+                    self.assertGreaterEqual(toggle.bounding_box()['height'], 44)
+                    control = self.page.locator(f'#{control_id}')
+                    control.uncheck()
+                    toggle.click(position={'x': 10, 'y': 2})
+                    self.assertTrue(control.is_checked())
                 self.page.locator('#model-search').fill('no-such-model')
                 reset = self.page.locator('#reset-filters')
                 self.assertGreaterEqual(reset.bounding_box()['height'], 44)
@@ -1353,11 +1361,63 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertFalse(self.page.locator('#model-dialog').is_visible())
 
     def test_missing_unavailable_and_negative_r2_are_distinct(self):
-        self.open('?setting=TH&task=node_regression')
+        self.open('?setting=TH&task=node_regression&hide_na=0')
         self.assertTrue(self.page.locator('[data-state="unavailable"]').count() > 0)
         self.assertTrue(self.page.locator('[data-state="missing"]').count() > 0)
         self.assertTrue(any(text.startswith('-') for text in self.page.locator('[data-state="value"]').all_text_contents()))
         self.assertNotIn('Reproduced', self.page.locator('#leaderboard-body').inner_text())
+
+    def test_hide_na_columns_preserves_available_datasets_and_history(self):
+        self.open('?task=all')
+        toggle = self.page.get_by_role('checkbox', name='Hide N/A columns', exact=True)
+        headers = self.page.locator('#leaderboard-head [data-sort-key]')
+        all_keys = ['model', 'submitted_at'] + [dataset['id'] for dataset in self.payload['datasets']]
+        unavailable = {'city-reviews', 'city-roads-M', 'city-roads-L', 'web-traffic'}
+        temporal_keys = [key for key in all_keys if key not in unavailable]
+        for setting in ('RL', 'RH', 'THI', 'TH'):
+            self.page.get_by_role('tab', name=setting, exact=True).click()
+            self.assertTrue(toggle.is_checked())
+            expected = temporal_keys if setting in ('TH', 'THI') else all_keys
+            self.assertEqual(headers.evaluate_all('(buttons) => buttons.map(button => button.dataset.sortKey)'), expected)
+
+        # An available dataset remains visible even if every submitted result is missing.
+        index = self.page.locator('[data-sort-key="hm-prices"]').evaluate('(button) => button.closest("th").cellIndex')
+        rows = self.page.locator('#leaderboard-body tr')
+        self.assertGreater(rows.count(), 0)
+        self.assertEqual(rows.locator(f'td:nth-child({index + 1})').all_text_contents(), ['—'] * rows.count())
+        self.assertEqual(rows.locator('[data-state="unavailable"]').count(), 0)
+
+        toggle.focus()
+        history_length = self.page.evaluate('history.length')
+        self.page.keyboard.press('Space')
+        self.assertTrue(toggle.evaluate('(control) => control === document.activeElement'))
+        self.assertFalse(toggle.is_checked())
+        self.assertEqual(self.page.evaluate('history.length'), history_length)
+        self.assertEqual(self.page.evaluate('new URL(location.href).searchParams.get("hide_na")'), '0')
+        self.assertEqual(headers.evaluate_all('(buttons) => buttons.map(button => button.dataset.sortKey)'), all_keys)
+        self.assertEqual(rows.locator('[data-state="unavailable"]').all_text_contents(),
+                         ['N/A'] * (len(unavailable) * rows.count()))
+
+        self.page.evaluate('window.dispatchEvent(new Event("beforeprint"))')
+        print_cells = self.page.locator('.print-record td.metric-na')
+        self.assertEqual(print_cells.count(), len(unavailable) * rows.count())
+        self.page.evaluate('window.dispatchEvent(new Event("afterprint"))')
+
+        self.page.reload()
+        self.page.wait_for_function("document.getElementById('leaderboard-panel').getAttribute('aria-busy') === 'false'")
+        self.assertFalse(toggle.is_checked())
+        self.page.go_back()
+        self.page.wait_for_function("document.getElementById('hide-na-filter').checked")
+        self.assertTrue(toggle.is_checked())
+        self.assertEqual(headers.count(), len(temporal_keys))
+        self.page.go_forward()
+        self.page.wait_for_function("!document.getElementById('hide-na-filter').checked")
+        self.assertFalse(toggle.is_checked())
+        self.assertEqual(headers.count(), len(all_keys))
+        toggle.press('Space')
+        self.assertTrue(toggle.is_checked())
+        self.assertIsNone(self.page.evaluate('new URL(location.href).searchParams.get("hide_na")'))
+        self.assertEqual(headers.count(), len(temporal_keys))
 
     def test_matching_model_with_no_current_view_results_has_specific_empty_state(self):
         payload = copy.deepcopy(self.payload)
@@ -2114,7 +2174,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 submission['results'].append(result)
         payload['submissions'][0]['results'].append({'setting': 'TH', 'dataset': 'city-roads-M', 'value': 999, 'num_runs': 3})
         self.with_payload(payload)
-        self.open('?task=node_regression&setting=TH')
+        self.open('?task=node_regression&setting=TH&hide_na=0')
 
         def assert_emphasis(tied):
             for index, submission in enumerate(payload['submissions']):
@@ -2465,7 +2525,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.evaluate("dispatchEvent(new Event('afterprint'))")
 
     def test_unavailable_sort_headers_explain_the_setting_without_action_arrows(self):
-        self.open('?setting=TH&task=all')
+        self.open('?setting=TH&task=all&hide_na=0')
         unavailable = self.page.locator('.sort-button:disabled')
         self.assertEqual(unavailable.count(), 4)
         before = self.page.url

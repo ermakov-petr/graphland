@@ -84,11 +84,18 @@
               <input id="model-search" name="q" type="search" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Search models, e.g. GCN…">
             </label>
 
-            <label class="toggle" for="code-filter">
-              <input id="code-filter" type="checkbox">
-              <span class="toggle-track" aria-hidden="true"><span></span></span>
-              <span>Only models with code</span>
-            </label>
+            <div class="filter-toggles">
+              <label class="toggle" for="code-filter">
+                <input id="code-filter" type="checkbox">
+                <span class="toggle-track" aria-hidden="true"><span></span></span>
+                <span>Only models with code</span>
+              </label>
+              <label class="toggle" for="hide-na-filter">
+                <input id="hide-na-filter" type="checkbox" aria-controls="leaderboard-table" checked>
+                <span class="toggle-track" aria-hidden="true"><span></span></span>
+                <span>Hide N/A columns</span>
+              </label>
+            </div>
           </div>
           <div class="filter-feedback" id="filter-feedback">
             <p id="filter-status" role="status" aria-live="polite" aria-atomic="true"></p>

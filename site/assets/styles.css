@@ -429,11 +429,20 @@ button {
   color: var(--gray-500);
 }
 
+.filter-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .toggle {
   position: relative;
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
+  max-width: 100%;
   min-height: 44px;
   gap: 10px;
   font-size: 14px;
@@ -450,6 +459,7 @@ button {
 .toggle-track {
   display: flex;
   align-items: center;
+  flex: none;
   width: 42px;
   height: 24px;
   padding: 3px;

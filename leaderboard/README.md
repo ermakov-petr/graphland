@@ -84,7 +84,7 @@ THI is an information-access setting, not a fourth split file. Training sees onl
 
 compute_regression_metric defaults to the test snapshot and test mask: snapshot 2 for THI, snapshot 0 for transductive settings. Supply snapshot=0/1/2 explicitly for THI train/validation/test evaluation, and an explicit mask when needed. Read stored snapshot labels with data["snapshot"]; PyG also has a native Data.snapshot method.
 
-TH/THI are unavailable for city-reviews, city-roads-M, city-roads-L and web-traffic. They display N/A and validation rejects submitted values. Supported but missing cells display —. A table slice with no submitted values explains its coverage rather than showing an all-dash ranking.
+TH/THI are unavailable for city-reviews, city-roads-M, city-roads-L and web-traffic. The leaderboard hides unavailable dataset columns by default. Turn off **Hide N/A columns** to see those columns with N/A cells. Validation rejects submissions for unsupported settings. Supported but missing cells display —. A table slice with no submitted values explains its coverage rather than showing an all-dash ranking.
 
 The dataset release is v1, [Zenodo DOI 10.5281/zenodo.16895532](https://doi.org/10.5281/zenodo.16895532), Apache-2.0. The repository code uses MIT.
 
@@ -114,7 +114,7 @@ leaderboard.xlsx is the primary spreadsheet download: text uses explicit OOXML s
 
 The stable CSV column order is submission_id,model_name,model_variant,setting,task,dataset,metric,value,std,num_runs,method_type,hparam_trials,code_availability,paper_url,code_url,provenance,verification,submitted_at,source_issue.
 
-The URL carries setting,task,q,code,sort,order,submission so a filtered view or result dialog can be shared. Back/Forward restores state. Failed data loads offer Retry and a canonical CSV fallback. Model dialogs contain keyboard focus and restore it on close. The header contains only the original Yandex Research logo linking to the Research home page; it has no section navigation or mobile menu.
+The URL carries setting,task,q,code,hide_na,sort,order,submission so a filtered view or result dialog can be shared. The `hide_na=0` parameter shows unavailable columns. Back/Forward restores state. Failed data loads offer Retry and a canonical CSV fallback. Model dialogs contain keyboard focus and restore it on close. The header contains only the original Yandex Research logo linking to the Research home page; it has no section navigation or mobile menu.
 
 ## Public Issue lifecycle and manual handover
 

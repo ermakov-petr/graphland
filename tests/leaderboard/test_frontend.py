@@ -39,6 +39,7 @@ class FrontendContractTests(unittest.TestCase):
             "task-tabs",
             "model-search",
             "code-filter",
+            "hide-na-filter",
             "result-summary",
             "leaderboard-table",
             "leaderboard-head",
@@ -51,6 +52,7 @@ class FrontendContractTests(unittest.TestCase):
             "retry-load",
         }
         self.assertEqual(required - self.document.by_id.keys(), set())
+        self.assertIn("checked", self.document.by_id["hide-na-filter"][1])
         self.assertEqual(self.document.by_id["result-summary"][1].get("role"), "status")
         self.assertNotIn("metric-note", self.document.by_id)
         self.assertNotIn("build-info", self.document.by_id)

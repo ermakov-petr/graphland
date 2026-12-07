@@ -19,6 +19,7 @@
     task: DEFAULT_TASK,
     search: "",
     codeOnly: false,
+    hideUnavailable: true,
     sortKey: DATE_SORT_KEY,
     sortDirection: "desc",
     dialogTrigger: null,
@@ -41,6 +42,7 @@
     elements.taskGroup = elements.taskTabs.parentElement;
     elements.search = document.getElementById("model-search");
     elements.codeFilter = document.getElementById("code-filter");
+    elements.hideUnavailable = document.getElementById("hide-na-filter");
     elements.filterFeedback = document.getElementById("filter-feedback");
     elements.filterStatus = document.getElementById("filter-status");
     elements.resetFilters = document.getElementById("reset-filters");
@@ -302,6 +304,7 @@
     state.search = (params.get("q") || "").slice(0, 200);
     state.queryCodeExplicit = ["0", "1"].includes(params.get("code"));
     state.codeOnly = state.queryCodeExplicit ? params.get("code") === "1" : Boolean(state.payload?.config?.default_filters?.only_models_with_code);
+    state.hideUnavailable = params.get("hide_na") !== "0";
     const order = params.get("order");
     state.sortKey = (params.get("sort") || DATE_SORT_KEY).slice(0, 64);
     state.sortDirection = order === "asc" || order === "desc" ? order : (state.sortKey === DATE_SORT_KEY ? "desc" : "asc");
@@ -315,6 +318,7 @@
     url.searchParams.set("setting", state.setting);
     url.searchParams.set("task", state.task);
     for (const [key, value] of [["q", state.search.trim()], ["code", state.codeOnly ? "1" : "0"],
+      ["hide_na", state.hideUnavailable ? null : "0"],
       ["sort", defaultSort ? null : state.sortKey],
       ["order", defaultSort ? null : state.sortDirection],
       ["submission", state.dialogSubmissionId]]) {
@@ -721,7 +725,8 @@
       return;
     }
 
-    const datasets = taskDatasets();
+    const datasets = taskDatasets().filter((dataset) => !state.hideUnavailable
+      || isSettingAvailable(dataset, state.setting));
     elements.table.style.setProperty("--dataset-count", String(datasets.length));
     if (!isGlobalSort(state.sortKey) && !datasets.some((dataset) => dataset.id === state.sortKey && isSettingAvailable(dataset, state.setting))) {
       resetSort();
@@ -768,6 +773,7 @@
   function render() {
     elements.search.value = state.search;
     elements.codeFilter.checked = state.codeOnly;
+    elements.hideUnavailable.checked = state.hideUnavailable;
     setActiveTabs();
     renderTable();
     syncDialogWithUrl();
@@ -1079,6 +1085,11 @@
       writeQueryState();
       renderTable();
     });
+    elements.hideUnavailable.addEventListener("change", () => {
+      state.hideUnavailable = elements.hideUnavailable.checked;
+      writeQueryState();
+      renderTable();
+    });
     elements.resetFilters.addEventListener("click", () => {
       state.search = "";
       state.codeOnly = false;
@@ -1147,7 +1158,7 @@
     elements.resultSummary.classList.toggle("visually-hidden", !loading);
     const taskGroupHadFocus = document.activeElement === elements.taskGroup;
     [...elements.settingTabs.querySelectorAll("button"), ...elements.taskTabs.querySelectorAll("button"),
-      elements.search, elements.codeFilter, elements.resetFilters, elements.mobileDateSort]
+      elements.search, elements.codeFilter, elements.hideUnavailable, elements.resetFilters, elements.mobileDateSort]
       .forEach((control) => { control.disabled = loading || !state.loaded; });
     // Keep the group reachable while its tabs are disabled, then move focus
     // to the selected tab if the reader is still on the group.
