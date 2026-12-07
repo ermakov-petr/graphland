@@ -77,7 +77,7 @@ Section links use ordinary immediate scrolling. Global smooth scrolling could fi
 
 On a fresh Protocol or Submit fragment visit, the application also settles the section position once after results and fonts finish loading. Native redirects can otherwise retain the earlier layout position. Any intervening pointer, touch, wheel or keyboard input, focus movement, history/fragment navigation, page departure or printing cancels the correction. It does not move focus or add a history entry, and skips reloads, history-restored documents and ordinary visits without those fragments.
 
-Printed resource links share a wrapping row, with the descriptive footer and release information in two wrapping columns. Dataset descriptions use 6pt vertical padding, matching the compact paper rhythm. The checked Letter dataset page fits two pages, including the complete paper/repository URLs and footer text, with unchanged font sizes and line heights.
+Printed resource links share a wrapping row above the release information. Dataset descriptions use 6pt vertical padding, matching the compact paper rhythm.
 
 The mobile navigation grid adapts to enlarged user text: its two default columns become a full-width column when their text-based minimum no longer fits. Links and page titles may wrap rather than widen the document. A ResizeObserver tracks the navigation and its links so the current section stays horizontally visible after text-size changes; it does not reset ordinary manual scrolling or move the document vertically.
 

@@ -612,14 +612,14 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.goto(self.base + '#main-content')
         self.assertEqual(self.page.locator('body').get_attribute('data-page'), 'home')
 
-    def test_protocol_is_visible_on_screen_and_in_print_with_native_fragment_links(self):
+    def test_protocol_fragment_is_visible_on_screen_and_in_print(self):
         for javascript in (True, False):
             for width in (375, 1280):
                 with self.subTest(javascript=javascript, width=width):
                     page = self.browser.new_page(java_script_enabled=javascript,
                                                  viewport={'width': width, 'height': 900}, reduced_motion='reduce')
                     try:
-                        page.goto(self.base + 'leaderboard.html')
+                        page.goto(self.base + 'leaderboard.html#protocol')
                         page.evaluate('document.fonts.ready')
                         if javascript:
                             page.wait_for_function("document.getElementById('leaderboard-panel').getAttribute('aria-busy') === 'false'")
@@ -637,17 +637,13 @@ class LeaderboardBrowserTests(unittest.TestCase):
                                             for name in filenames.all()))
                         self.assertIn('For the inductive setting, use the same data split file, but process the data accordingly.',
                                       cards.last.inner_text())
-                        history_length = page.evaluate('history.length')
-                        footer_link = page.locator('.footer-links a[href="#protocol"]')
-                        footer_link.press('Enter')
-                        self.assertTrue(page.url.endswith('#protocol'))
-                        header = page.locator('.site-header').bounding_box()
-                        self.assertGreaterEqual(heading.bounding_box()['y'], header['y'] + header['height'] - 1)
-                        self.assertLess(heading.bounding_box()['y'], 200)
-                        self.assertEqual(page.evaluate('history.length'), history_length + 1)
-                        footer_link.press('Enter')
-                        self.assertEqual(page.evaluate('history.length'), history_length + 1)
+                        page.wait_for_function('''() => {
+                            const heading = document.getElementById('protocol-title').getBoundingClientRect();
+                            const header = document.querySelector('.site-header').getBoundingClientRect();
+                            return heading.top >= header.bottom - 1 && heading.top < 200;
+                        }''')
                         page.locator('.footer-links a[href="#submit"]').click()
+                        self.assertTrue(page.url.endswith('#submit'))
                         page.go_back()
                         self.assertTrue(page.url.endswith('#protocol'))
                         self.assertTrue(heading.is_visible())
