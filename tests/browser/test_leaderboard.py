@@ -273,7 +273,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         status = self.page.locator('#filter-status')
         self.assertEqual(status.count(), 1, 'Applied filters need a dedicated visible status')
         self.assertEqual(status.get_attribute('role'), 'status')
-        self.page.locator('label.toggle').click()
+        self.page.locator('label[for="code-filter"]').click()
         self.assertTrue(self.page.locator('#code-filter').is_checked())
         self.assertEqual(self.page.locator('#leaderboard-body .model-button strong').all_text_contents(), names_before)
         self.assertTrue(status.is_visible())
@@ -287,7 +287,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.with_payload(payload)
         self.open()
         self.assertEqual(self.page.locator('#leaderboard-body tr').count(), 3)
-        self.page.locator('label.toggle').click()
+        self.page.locator('label[for="code-filter"]').click()
         expected_names = [submission['model_name'] for submission in payload['submissions']
                           if submission['code_availability'] == 'available']
         actual_names = self.page.locator('#leaderboard-body .model-button strong').all_text_contents()
@@ -312,24 +312,27 @@ class LeaderboardBrowserTests(unittest.TestCase):
         payload = copy.deepcopy(self.payload)
         payload['config']['default_filters']['only_models_with_code'] = True
         self.with_payload(payload)
-        self.open('?setting=RH&task=binary_node_classification&sort=city-reviews&order=desc&q=Atlas')
+        self.open('?setting=RH&task=binary_node_classification&sort=city-reviews&order=desc&q=Atlas&hide_na=0')
         self.assertTrue(self.page.locator('#code-filter').is_checked())
         reset = self.page.locator('#reset-filters')
         self.assertEqual(reset.count(), 1, 'Active filters need an accessible reset control')
         self.assertTrue(reset.is_visible())
         self.page.locator('#code-filter').focus()
         self.page.keyboard.press('Tab')
+        self.assertEqual(self.page.evaluate('document.activeElement.id'), 'hide-na-filter')
+        self.page.keyboard.press('Tab')
         self.assertEqual(self.page.evaluate('document.activeElement.id'), 'reset-filters')
         self.page.keyboard.press('Enter')
         self.page.wait_for_function("document.activeElement.id === 'model-search'")
         self.assertEqual(self.page.locator('#model-search').input_value(), '')
         self.assertFalse(self.page.locator('#code-filter').is_checked())
+        self.assertFalse(self.page.locator('#hide-na-filter').is_checked())
         self.assertFalse(reset.is_visible())
         self.assertEqual(self.page.locator('#setting-tab-RH').get_attribute('aria-selected'), 'true')
         self.assertEqual(self.page.locator('#task-tab-binary_node_classification').get_attribute('aria-selected'), 'true')
         self.assertEqual(self.page.locator('[data-sort-key="city-reviews"]').locator('..').get_attribute('aria-sort'), 'descending')
         expected = {'setting': 'RH', 'task': 'binary_node_classification', 'sort': 'city-reviews',
-                    'order': 'desc', 'code': '0'}
+                    'order': 'desc', 'code': '0', 'hide_na': '0'}
         query_after_reset = self.page.evaluate('Object.fromEntries(new URL(location.href).searchParams)')
         self.assertEqual(query_after_reset, expected)
         self.page.reload()
@@ -555,7 +558,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.wait_for_function("!document.getElementById('catalog-scroll-hint').hidden")
         self.assertIn('catalog-scroll-hint', viewport.get_attribute('aria-describedby'))
         self.assertTrue(self.page.get_by_text('AP is average precision and R² is the coefficient of determination.',
-                                            exact=False).is_visible())
+                                            exact=True).is_visible())
         hint_box = hint.bounding_box()
         table_top = viewport.bounding_box()['y']
         self.assertLessEqual(hint_box['y'] + hint_box['height'], table_top)
@@ -612,14 +615,14 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.goto(self.base + '#main-content')
         self.assertEqual(self.page.locator('body').get_attribute('data-page'), 'home')
 
-    def test_protocol_is_visible_on_screen_and_in_print_with_native_fragment_links(self):
+    def test_protocol_fragment_is_visible_on_screen_and_in_print(self):
         for javascript in (True, False):
             for width in (375, 1280):
                 with self.subTest(javascript=javascript, width=width):
                     page = self.browser.new_page(java_script_enabled=javascript,
                                                  viewport={'width': width, 'height': 900}, reduced_motion='reduce')
                     try:
-                        page.goto(self.base + 'leaderboard.html')
+                        page.goto(self.base + 'leaderboard.html#protocol')
                         page.evaluate('document.fonts.ready')
                         if javascript:
                             page.wait_for_function("document.getElementById('leaderboard-panel').getAttribute('aria-busy') === 'false'")
@@ -637,17 +640,13 @@ class LeaderboardBrowserTests(unittest.TestCase):
                                             for name in filenames.all()))
                         self.assertIn('For the inductive setting, use the same data split file, but process the data accordingly.',
                                       cards.last.inner_text())
-                        history_length = page.evaluate('history.length')
-                        footer_link = page.locator('.footer-links a[href="#protocol"]')
-                        footer_link.press('Enter')
-                        self.assertTrue(page.url.endswith('#protocol'))
-                        header = page.locator('.site-header').bounding_box()
-                        self.assertGreaterEqual(heading.bounding_box()['y'], header['y'] + header['height'] - 1)
-                        self.assertLess(heading.bounding_box()['y'], 200)
-                        self.assertEqual(page.evaluate('history.length'), history_length + 1)
-                        footer_link.press('Enter')
-                        self.assertEqual(page.evaluate('history.length'), history_length + 1)
+                        page.wait_for_function('''() => {
+                            const heading = document.getElementById('protocol-title').getBoundingClientRect();
+                            const header = document.querySelector('.site-header').getBoundingClientRect();
+                            return heading.top >= header.bottom - 1 && heading.top < 200;
+                        }''')
                         page.locator('.footer-links a[href="#submit"]').click()
+                        self.assertTrue(page.url.endswith('#submit'))
                         page.go_back()
                         self.assertTrue(page.url.endswith('#protocol'))
                         self.assertTrue(heading.is_visible())
@@ -716,7 +715,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     if action == 'wheel': page.mouse.wheel(0, -200)
                     elif action == 'keyboard': page.keyboard.press('PageUp')
                     elif action == 'pointer': page.locator('h1').click()
-                    elif action == 'focus': page.locator('#view-results-link').focus()
+                    elif action == 'focus': page.locator('#submit-results-link').focus()
                     elif action == 'fragment': page.evaluate('location.hash="#submit"')
                     elif action == 'print':
                         page.evaluate('dispatchEvent(new Event("beforeprint"));dispatchEvent(new Event("afterprint"))')
@@ -729,7 +728,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     page.wait_for_timeout(100)
                     self.assertEqual(page.evaluate('sectionReveals'), ['protocol'] if action == 'none' else [])
                     if action == 'focus':
-                        self.assertEqual(page.evaluate('document.activeElement.id'), 'view-results-link')
+                        self.assertEqual(page.evaluate('document.activeElement.id'), 'submit-results-link')
                 finally:
                     page.close()
 
@@ -778,34 +777,25 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 if availability == 'unavailable':
                     self.assertIn('Not published', row.inner_text())
 
-    def test_view_results_anchor_focuses_visible_controls(self):
+    def test_intro_actions_lead_to_table_controls_in_keyboard_order(self):
         for width in (1280, 375):
             with self.subTest(width=width):
                 self.page.set_viewport_size({'width': width, 'height': 900})
                 self.open('?setting=RH&task=binary_node_classification')
-                link = self.page.locator('#view-results-link')
-                self.assertEqual(link.count(), 1, 'The page intro needs a direct route to the comparison controls')
-                self.assertEqual(link.get_attribute('href'), '#leaderboard-controls')
-                link.focus()
-                link.press('Enter')
-                self.page.wait_for_function("document.activeElement.id === 'leaderboard-controls'")
-                self.page.wait_for_function('''() => {
-                    const controls=document.getElementById('leaderboard-controls').getBoundingClientRect();
-                    const header=document.querySelector('.site-header').getBoundingClientRect();
-                    return controls.top >= header.bottom && controls.bottom <= innerHeight;
-                }''')
-                controls_bounds = self.page.locator('#leaderboard-controls').bounding_box()
-                self.assertTrue(self.page.url.endswith('#leaderboard-controls'))
+                actions = self.page.locator('.page-intro .page-actions')
+                self.assertEqual(actions.get_by_role('link').count(), 2)
+                actions.get_by_role('link', name='Submit results', exact=True).focus()
+                self.page.keyboard.press('Tab')
+                download = actions.get_by_role('link', name='Download spreadsheet', exact=True)
+                self.assertTrue(download.evaluate('link => link === document.activeElement'))
                 self.assertEqual(self.page.locator('#setting-tab-RH').get_attribute('aria-selected'), 'true')
                 self.assertEqual(self.page.locator('#task-tab-binary_node_classification').get_attribute('aria-selected'), 'true')
                 self.page.keyboard.press('Tab')
                 self.assertEqual(self.page.evaluate('document.activeElement.id'), 'task-tab-binary_node_classification')
                 self.page.keyboard.press('Tab')
                 self.assertEqual(self.page.evaluate('document.activeElement.id'), 'setting-tab-RH')
-                self.brand_observations.append({'check': 'view_results_anchor', 'width': width,
-                                                'focused_controls_id': 'leaderboard-controls',
-                                                'next_tab_focus': self.page.evaluate('document.activeElement.id'),
-                                                'controls': controls_bounds})
+                self.brand_observations.append({'check': 'intro_to_results_keyboard_order', 'width': width,
+                                                'next_tab_focus': self.page.evaluate('document.activeElement.id')})
 
     def test_sort_keeps_keyboard_focus_and_numeric_order(self):
         self.open()
@@ -1004,7 +994,9 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.go_back()
         self.page.locator('[data-sort-key="city-reviews"]').focus()
         self.page.go_forward()
-        self.assertTrue(self.page.locator('[data-sort-key="city-reviews"]').is_disabled())
+        self.assertEqual(self.page.locator('[data-sort-key="city-reviews"]').count(), 0)
+        self.assertEqual(self.page.locator('[data-sort-key="submitted_at"]').locator('..').get_attribute('aria-sort'),
+                         'descending')
         self.assertEqual(self.page.evaluate('document.activeElement.dataset.sortKey'), 'model')
 
     def test_logo_header_keyboard_order_and_content_remain_available_across_breakpoints(self):
@@ -1266,7 +1258,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
             self.open()
             for checked in (False, True):
                 self.page.locator('#code-filter').set_checked(checked)
-                colors = self.page.locator('.toggle').evaluate('''e=>{
+                colors = self.page.locator('label[for="code-filter"]').evaluate('''e=>{
                     const track=getComputedStyle(e.querySelector('.toggle-track')),thumb=getComputedStyle(e.querySelector('.toggle-track span'));
                     return {track:track.backgroundColor,thumb:thumb.backgroundColor,canvas:getComputedStyle(document.body).backgroundColor,border:track.borderStyle,borderWidth:parseFloat(track.borderWidth)};
                 }''')
@@ -1298,7 +1290,8 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.page.locator('#model-search').focus()
                 self.page.keyboard.press('Tab')
                 self.assertEqual(self.page.evaluate('document.activeElement.id'), 'code-filter')
-                self.assertNotEqual(self.page.locator('.toggle-track').evaluate('(e)=>getComputedStyle(e).outlineStyle'), 'none')
+                code_track = self.page.locator('#code-filter + .toggle-track')
+                self.assertNotEqual(code_track.evaluate('(e)=>getComputedStyle(e).outlineStyle'), 'none')
                 self.page.keyboard.press('Space')
                 self.assertFalse(self.page.locator('#code-filter').is_checked())
                 self.page.locator('.model-button').first.click()
@@ -1344,12 +1337,14 @@ class LeaderboardBrowserTests(unittest.TestCase):
             with self.subTest(width=width):
                 self.page.set_viewport_size({'width': width, 'height': 900})
                 self.open()
-                toggle = self.page.locator('.toggle')
-                self.assertGreaterEqual(toggle.bounding_box()['height'], 44)
-                self.page.locator('#code-filter').uncheck()
                 # The padding above the visual track must also activate the label.
-                toggle.click(position={'x': 10, 'y': 2})
-                self.assertTrue(self.page.locator('#code-filter').is_checked())
+                for control_id in ('code-filter', 'hide-na-filter'):
+                    toggle = self.page.locator(f'label[for="{control_id}"]')
+                    self.assertGreaterEqual(toggle.bounding_box()['height'], 44)
+                    control = self.page.locator(f'#{control_id}')
+                    control.uncheck()
+                    toggle.click(position={'x': 10, 'y': 2})
+                    self.assertTrue(control.is_checked())
                 self.page.locator('#model-search').fill('no-such-model')
                 reset = self.page.locator('#reset-filters')
                 self.assertGreaterEqual(reset.bounding_box()['height'], 44)
@@ -1366,11 +1361,63 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertFalse(self.page.locator('#model-dialog').is_visible())
 
     def test_missing_unavailable_and_negative_r2_are_distinct(self):
-        self.open('?setting=TH&task=node_regression')
+        self.open('?setting=TH&task=node_regression&hide_na=0')
         self.assertTrue(self.page.locator('[data-state="unavailable"]').count() > 0)
         self.assertTrue(self.page.locator('[data-state="missing"]').count() > 0)
         self.assertTrue(any(text.startswith('-') for text in self.page.locator('[data-state="value"]').all_text_contents()))
         self.assertNotIn('Reproduced', self.page.locator('#leaderboard-body').inner_text())
+
+    def test_hide_na_columns_preserves_available_datasets_and_history(self):
+        self.open('?task=all')
+        toggle = self.page.get_by_role('checkbox', name='Hide N/A columns', exact=True)
+        headers = self.page.locator('#leaderboard-head [data-sort-key]')
+        all_keys = ['model', 'submitted_at'] + [dataset['id'] for dataset in self.payload['datasets']]
+        unavailable = {'city-reviews', 'city-roads-M', 'city-roads-L', 'web-traffic'}
+        temporal_keys = [key for key in all_keys if key not in unavailable]
+        for setting in ('RL', 'RH', 'THI', 'TH'):
+            self.page.get_by_role('tab', name=setting, exact=True).click()
+            self.assertTrue(toggle.is_checked())
+            expected = temporal_keys if setting in ('TH', 'THI') else all_keys
+            self.assertEqual(headers.evaluate_all('(buttons) => buttons.map(button => button.dataset.sortKey)'), expected)
+
+        # An available dataset remains visible even if every submitted result is missing.
+        index = self.page.locator('[data-sort-key="hm-prices"]').evaluate('(button) => button.closest("th").cellIndex')
+        rows = self.page.locator('#leaderboard-body tr')
+        self.assertGreater(rows.count(), 0)
+        self.assertEqual(rows.locator(f'td:nth-child({index + 1})').all_text_contents(), ['—'] * rows.count())
+        self.assertEqual(rows.locator('[data-state="unavailable"]').count(), 0)
+
+        toggle.focus()
+        history_length = self.page.evaluate('history.length')
+        self.page.keyboard.press('Space')
+        self.assertTrue(toggle.evaluate('(control) => control === document.activeElement'))
+        self.assertFalse(toggle.is_checked())
+        self.assertEqual(self.page.evaluate('history.length'), history_length)
+        self.assertEqual(self.page.evaluate('new URL(location.href).searchParams.get("hide_na")'), '0')
+        self.assertEqual(headers.evaluate_all('(buttons) => buttons.map(button => button.dataset.sortKey)'), all_keys)
+        self.assertEqual(rows.locator('[data-state="unavailable"]').all_text_contents(),
+                         ['N/A'] * (len(unavailable) * rows.count()))
+
+        self.page.evaluate('window.dispatchEvent(new Event("beforeprint"))')
+        print_cells = self.page.locator('.print-record td.metric-na')
+        self.assertEqual(print_cells.count(), len(unavailable) * rows.count())
+        self.page.evaluate('window.dispatchEvent(new Event("afterprint"))')
+
+        self.page.reload()
+        self.page.wait_for_function("document.getElementById('leaderboard-panel').getAttribute('aria-busy') === 'false'")
+        self.assertFalse(toggle.is_checked())
+        self.page.go_back()
+        self.page.wait_for_function("document.getElementById('hide-na-filter').checked")
+        self.assertTrue(toggle.is_checked())
+        self.assertEqual(headers.count(), len(temporal_keys))
+        self.page.go_forward()
+        self.page.wait_for_function("!document.getElementById('hide-na-filter').checked")
+        self.assertFalse(toggle.is_checked())
+        self.assertEqual(headers.count(), len(all_keys))
+        toggle.press('Space')
+        self.assertTrue(toggle.is_checked())
+        self.assertIsNone(self.page.evaluate('new URL(location.href).searchParams.get("hide_na")'))
+        self.assertEqual(headers.count(), len(temporal_keys))
 
     def test_matching_model_with_no_current_view_results_has_specific_empty_state(self):
         payload = copy.deepcopy(self.payload)
@@ -1549,7 +1596,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         pages = [('index.html', 'Home', 'home', 'GraphLand'),
                  ('datasets.html', 'Datasets', 'datasets', 'Datasets'),
                  ('leaderboard.html', 'Leaderboard', 'leaderboard', 'Leaderboard'),
-                 ('getting-started.html', 'Getting Started', 'getting-started', 'Getting Started')]
+                 ('getting-started.html', 'Get Started', 'getting-started', 'Get Started')]
         visits = []
         self.brand_observations.append({'check': 'four_native_pages_and_history', 'visits': visits})
         for width in (320, 375, 1280, 1920):
@@ -1606,16 +1653,17 @@ class LeaderboardBrowserTests(unittest.TestCase):
                         const activeStyle=getComputedStyle(active);
                         const h2=document.querySelector(h2Selector);
                         const h2Bounds=h2.getBoundingClientRect();
-                        const leadStyle=getComputedStyle(intro.querySelector('.page-lead'));
+                        const lead=intro.querySelector('.page-lead');
+                        const leadStyle=lead ? getComputedStyle(lead) : null;
                         const borderColor=activeStyle.borderBottomColor;
                         const transparentBorder=borderColor==='transparent'
                             || /^rgba\([^)]*,\s*0(?:\.0+)?\)$/.test(borderColor);
-                        return {h1:measure(intro.querySelector('h1')),lead:measure(intro.querySelector('.page-lead')),
+                        return {h1:measure(intro.querySelector('h1')),lead:lead ? measure(lead) : null,
                             h2:measure(h2),h2Selector,h2Renderable:h2Bounds.width>1 && h2Bounds.height>1
                                 && getComputedStyle(h2).visibility==='visible',
                             nav:measure(normal),activeNav:measure(active),
                             introPadding:{top:introStyle.paddingTop,bottom:introStyle.paddingBottom},
-                            leadMargin:{top:leadStyle.marginTop,bottom:leadStyle.marginBottom},
+                            leadMargin:leadStyle ? {top:leadStyle.marginTop,bottom:leadStyle.marginBottom} : null,
                             activeColor:activeStyle.color,normalColor:getComputedStyle(normal).color,
                             activeDecoration:activeStyle.textDecorationLine,
                             activeBorderWidth:parseFloat(activeStyle.borderBottomWidth),
@@ -1636,8 +1684,6 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertAlmostEqual(styles['h1']['line'], h1_line, delta=.05)
                     self.assertEqual(styles['h1']['weight'], 500)
                     self.assertIn('YSText', styles['h1']['family'])
-                    self.assertAlmostEqual(styles['lead']['size'], lead_size, delta=.05)
-                    self.assertIn('Merriweather', styles['lead']['family'])
                     self.assertTrue(styles['h2Renderable'], 'Compare rendered content headings, not visually hidden labels')
                     self.assertAlmostEqual(styles['h2']['size'], h2_size, delta=.05)
                     self.assertAlmostEqual(styles['nav']['size'], nav_size, delta=.05)
@@ -1650,10 +1696,12 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertEqual(len(set(active_rgb)), 1, 'The current section uses neutral gray')
                     self.assertGreater(active_rgb[0], normal_rgb[0])
                     self.assertLess(active_rgb[0], 255)
-                    self.assertEqual(styles['leadMargin']['top'], '32px' if width > 1600 else '20px')
-                    parity = {key: styles[key] for key in ('lead', 'h2', 'nav', 'activeNav', 'introPadding', 'leadMargin')}
+                    parity = {key: styles[key] for key in ('h2', 'nav', 'activeNav', 'introPadding')}
                     if marker != 'home':
-                        parity['h1'] = styles['h1']
+                        self.assertAlmostEqual(styles['lead']['size'], lead_size, delta=.05)
+                        self.assertIn('Merriweather', styles['lead']['family'])
+                        self.assertEqual(styles['leadMargin']['top'], '32px' if width > 1600 else '20px')
+                        parity.update({key: styles[key] for key in ('h1', 'lead', 'leadMargin')})
                     if shared_styles is None:
                         shared_styles = parity
                     else:
@@ -1672,7 +1720,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertEqual(self.page.locator('.project-navigation [aria-current="page"]').inner_text(), 'Leaderboard')
                 self.page.go_forward()
                 self.page.wait_for_url(self.base + 'getting-started.html')
-                self.assertEqual(self.page.locator('.project-navigation [aria-current="page"]').inner_text(), 'Getting Started')
+                self.assertEqual(self.page.locator('.project-navigation [aria-current="page"]').inner_text(), 'Get Started')
 
     def test_editorial_sections_tables_and_actions_share_styles_across_pages(self):
         self.page.emulate_media(reduced_motion='reduce')
@@ -1699,7 +1747,6 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 download = '.page-actions a[download]'
                 self.page.mouse.move(0, 0)
                 self.assertEqual(style(download), action_style)
-                self.assertEqual(style('#view-results-link'), action_style)
                 self.page.locator(download).hover()
                 self.page.wait_for_function("getComputedStyle(document.querySelector('.page-actions a[download]')).backgroundColor==='rgb(26, 26, 26)'")
                 self.assertEqual(style(download), hover_style)
@@ -2127,7 +2174,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 submission['results'].append(result)
         payload['submissions'][0]['results'].append({'setting': 'TH', 'dataset': 'city-roads-M', 'value': 999, 'num_runs': 3})
         self.with_payload(payload)
-        self.open('?task=node_regression&setting=TH')
+        self.open('?task=node_regression&setting=TH&hide_na=0')
 
         def assert_emphasis(tied):
             for index, submission in enumerate(payload['submissions']):
@@ -2161,6 +2208,8 @@ class LeaderboardBrowserTests(unittest.TestCase):
         # Adjacent floating-point means can be far apart relative to the reported deviations.
         self.page.get_by_role('tab', name='THI', exact=True).click()
         assert_emphasis(tied=set())
+        first_model = self.page.locator('#leaderboard-body tr').filter(has_text=payload['submissions'][0]['model_name'])
+        self.assertEqual(first_model.locator('td[aria-label^="hm-prices:"]').inner_text(), '-1.00e+310 ± 1.00')
         self.brand_observations.append({'check': 'negative_r2_mean_and_interval_ties', 'raw_means': means,
                                         'boundary_included': True, 'no_chaining': True,
                                         'missing_deviations_excluded': True, 'refilter_recomputes_best': True,
@@ -2215,13 +2264,15 @@ class LeaderboardBrowserTests(unittest.TestCase):
     def test_print_records_preserve_order_labels_values_and_best_emphasis(self):
         self.open('?task=all')
         atlas = self.page.locator('#leaderboard-body tr').filter(has_text='Demo Atlas GNN')
-        for dataset, expected_score in (('hm-categories', '78.10 ± 0.60'),
-                                        ('tolokers-2', '52.20 ± 1.20'),
-                                        ('hm-prices', '0.214 ± 0.018')):
+        scores = {'hm-categories': '78.10 ± 0.60', 'tolokers-2': '52.20 ± 1.20',
+                  'hm-prices': '21.40 ± 1.80', 'city-roads-M': '-8.40 ± 2.50'}
+        self.assertIn('Scores and standard deviations are multiplied by 100 for display. R² can be negative.',
+                      self.page.locator('#result-footnote').inner_text())
+        for dataset, expected_score in scores.items():
             self.assertEqual(atlas.locator(f'td[aria-label^="{dataset}:"]').inner_text(), expected_score)
         atlas.locator('.model-button').click()
         details = self.page.locator('#dialog-content').inner_text()
-        for score in ('78.10 ± 0.60', '52.20 ± 1.20', '0.214 ± 0.018'):
+        for score in scores.values():
             self.assertIn(score, details)
         self.page.locator('#model-dialog [data-dialog-close]').click()
 
@@ -2474,7 +2525,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.evaluate("dispatchEvent(new Event('afterprint'))")
 
     def test_unavailable_sort_headers_explain_the_setting_without_action_arrows(self):
-        self.open('?setting=TH&task=all')
+        self.open('?setting=TH&task=all&hide_na=0')
         unavailable = self.page.locator('.sort-button:disabled')
         self.assertEqual(unavailable.count(), 4)
         before = self.page.url
@@ -2581,8 +2632,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertTrue(page.locator('#leaderboard-fallback').is_visible())
                     self.assertFalse(page.locator('#leaderboard-panel').is_visible())
                     self.assertFalse(page.locator('#leaderboard-controls').is_visible())
-                    self.assertEqual(page.locator('#view-results-link').get_attribute('href'), '#leaderboard')
-                    page.locator('#view-results-link').click()
+                    page.locator('.footer-links a[href="#leaderboard"]').click()
                     self.assertTrue(page.url.endswith('#leaderboard'))
                     for filename in ('leaderboard.csv','leaderboard.xlsx'):
                         link = page.locator('#leaderboard-fallback a[href="'+filename+'"]')
@@ -2715,7 +2765,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.open('?task=node_regression&sort=web-traffic&order=desc')
                 row=self.page.locator('#leaderboard-body tr').filter(has=self.page.locator('.model-button strong',has_text='Demo Atlas GNN'))
                 cell=row.locator('td.metric-value').last
-                self.assertEqual(cell.inner_text(),'-123456789.123 ± 987654321.987')
+                self.assertEqual(cell.inner_text(), '-12345678912.30 ± 98765432198.70')
                 geometry=cell.evaluate('''e=>{const r=document.createRange();r.selectNodeContents(e);const c=e.getBoundingClientRect();return {left:c.left,right:c.right,lines:[...r.getClientRects()].map(x=>({left:x.left,right:x.right}))};}''')
                 if width != 496:
                     self.assertGreaterEqual(len(geometry['lines']),2)
@@ -2723,15 +2773,13 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertGreaterEqual(line['left'],geometry['left']-1)
                     self.assertLessEqual(line['right'],geometry['right']+1)
 
-    def test_dataset_description_links_reveal_the_ranked_column(self):
+    def test_shared_leaderboard_urls_reveal_the_ranked_dataset_column(self):
         self.page.emulate_media(reduced_motion='reduce')
         for width in (320, 1280):
             self.page.set_viewport_size({'width': width, 'height': 900})
             for dataset_id in ('twitch-views', 'city-roads-M', 'city-roads-L'):
                 with self.subTest(width=width, dataset=dataset_id):
-                    self.page.goto(self.base + 'datasets.html')
-                    self.page.get_by_role('link', name=f'Leaderboard results on {dataset_id} dataset', exact=True).click()
-                    self.page.wait_for_function('document.querySelector("#leaderboard-panel").getAttribute("aria-busy")==="false"')
+                    self.open(f'?task=node_regression&sort={dataset_id}&order=desc#leaderboard')
                     selector = f'[data-sort-key="{dataset_id}"]'
                     self.page.wait_for_function('''selector => {
                         const button = document.querySelector(selector);
@@ -2881,7 +2929,6 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     page.wait_for_function("document.querySelector('#leaderboard-panel').getAttribute('aria-busy')==='false'")
                     self.assertFalse(page.locator('#leaderboard-fallback').is_visible())
                     self.assertTrue(page.locator('#leaderboard-panel').is_visible())
-                    self.assertEqual(page.locator('#view-results-link').get_attribute('href'), '#leaderboard-controls')
                     if target.startswith('#leaderboard-fallback'):
                         self.assertEqual(page.evaluate('document.activeElement.id'), 'leaderboard-panel')
                     else:

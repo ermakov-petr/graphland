@@ -29,19 +29,18 @@
 
     </div>
   </header>
-<nav class="project-navigation shell" aria-label="GraphLand sections"><a href="index.html">Home</a><a href="datasets.html">Datasets</a><a href="leaderboard.html" aria-current="page">Leaderboard</a><a href="getting-started.html">Getting Started</a></nav>
+<nav class="project-navigation shell" aria-label="GraphLand sections"><a href="index.html">Home</a><a href="datasets.html">Datasets</a><a href="leaderboard.html" aria-current="page">Leaderboard</a><a href="getting-started.html">Get Started</a></nav>
 
   <main id="main-content" class="project-page" tabindex="-1">
     <section class="shell page-intro"><h1>Leaderboard</h1><p class="page-lead">Compare submitted models on the official GraphLand datasets and evaluation settings.</p><div class="page-actions hero-actions">
             <a class="button" id="submit-results-link" data-submission-link href="https://github.com/ermakov-petr/graphland/issues/new/choose">Submit results <span aria-hidden="true">↗</span></a>
             <a class="button button-secondary" href="leaderboard.xlsx" download>Download spreadsheet <span aria-hidden="true">↓</span></a>
-            <a class="button button-secondary" id="view-results-link" href="#leaderboard">View results <span aria-hidden="true">↓</span></a>
           </div><p class="section-description review-note">Every submission is manually reviewed by our team. Typical review time is about one week.</p></section>
 
     <aside class="shell result-note" aria-labelledby="disclosure-title">
       <div>
         <h2 id="disclosure-title">How to read these results</h2>
-        <p>Results are submitted by authors or added by maintainers and reviewed for format and protocol compliance. GraphLand has no hidden test set.</p>
+        <p>Results are submitted by authors or added by maintainers and reviewed for format and protocol compliance. GraphLand has no hidden test set and the results have not been independently reproduced.</p>
       </div>
     </aside>
 
@@ -85,11 +84,18 @@
               <input id="model-search" name="q" type="search" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Search models, e.g. GCN…">
             </label>
 
-            <label class="toggle" for="code-filter">
-              <input id="code-filter" type="checkbox">
-              <span class="toggle-track" aria-hidden="true"><span></span></span>
-              <span>Only models with code</span>
-            </label>
+            <div class="filter-toggles">
+              <label class="toggle" for="code-filter">
+                <input id="code-filter" type="checkbox">
+                <span class="toggle-track" aria-hidden="true"><span></span></span>
+                <span>Only models with code</span>
+              </label>
+              <label class="toggle" for="hide-na-filter">
+                <input id="hide-na-filter" type="checkbox" aria-controls="leaderboard-table" checked>
+                <span class="toggle-track" aria-hidden="true"><span></span></span>
+                <span>Hide N/A columns</span>
+              </label>
+            </div>
           </div>
           <div class="filter-feedback" id="filter-feedback">
             <p id="filter-status" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -109,7 +115,7 @@
             </table>
           </div>
           <p class="table-scroll-hint" id="table-scroll-hint" hidden>Scroll for more datasets <span aria-hidden="true">→</span></p>
-          <p class="table-footnote" id="result-footnote" hidden>Bold entries mark the highest reported mean values among the models currently shown in each dataset column. A result ties for first and is also bolded if its mean ± standard deviation interval overlaps that of a result with the highest mean.</p>
+          <p class="table-footnote" id="result-footnote" hidden>Scores and standard deviations are multiplied by 100 for display. R² can be negative. Bold entries mark the highest reported mean values among the models currently shown in each dataset column. A result ties for first and is also bolded if its mean ± standard deviation interval overlaps that of a result with the highest mean.</p>
 
           <div class="empty-state" id="empty-state" hidden>
             <h3>No results yet</h3>
@@ -201,17 +207,13 @@
     <div class="shell footer-inner">
       <nav class="footer-links" aria-label="GraphLand footer">
         <a href="#leaderboard">Leaderboard</a>
-        <a href="#protocol">Protocol</a>
         <a href="#submit">Submit</a>
         <a href="https://arxiv.org/abs/2409.14500" target="_blank" rel="noopener noreferrer">Paper <span aria-hidden="true">↗</span></a>
         <a href="https://github.com/yandex-research/graphland" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
-      <div class="footer-bottom">
-        <p>GraphLand evaluates graph machine learning on diverse industrial data.</p>
-        <div class="footer-meta">
-          <a href="https://research.yandex.com/">Yandex Research</a>
-          <p>GraphLand dataset release · Apache-2.0</p>
-        </div>
+      <div class="footer-meta">
+        <a href="https://research.yandex.com/">Yandex Research</a>
+        <p>GraphLand dataset release · Apache-2.0</p>
       </div>
     </div>
   </footer>

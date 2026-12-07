@@ -69,7 +69,7 @@ The separate Linux `dgl-cpu` CI job exercises all seven existing graph models wi
 | Binary classification | AP | tolokers-2, city-reviews, artnet-exp, web-fraud |
 | Regression | R² | hm-prices, avazu-ctr, city-roads-M, city-roads-L, twitch-views, artnet-views, web-traffic |
 
-Higher is better. There is no aggregate rank across different metrics. Accuracy and AP are stored as fractions in [0, 1]. The site shows them on a 0–100 scale without a percent sign. R² is shown as a finite raw coefficient at most 1, with no fixed lower bound. The paper tables multiply all metrics by 100, so a paper R² value of 62.66 corresponds to 0.6266 on the site. Standard deviations use the same scale as their metrics.
+Higher is better. There is no aggregate rank across different metrics. Accuracy and AP are stored as fractions in [0, 1]. R² is stored as a finite coefficient at most 1, with no fixed lower bound. The leaderboard multiplies all metrics and their standard deviations by 100 for display, without a percent sign. For example, an R² of 0.6266 is displayed as 62.66. Submissions and data exports use canonical units.
 
 std is sample standard deviation (ddof=1); it needs at least two successful runs. Omit it when unavailable. Counts describe successful contributing runs, while research logs retain attempted/failed run details. The training code starts checkpoint selection at negative infinity, checks finite metrics and excludes failed runs/trials. --min_successful_runs declares the eligibility threshold before execution; it does not increase the attempt budget or manufacture a score.
 
@@ -84,7 +84,7 @@ THI is an information-access setting, not a fourth split file. Training sees onl
 
 compute_regression_metric defaults to the test snapshot and test mask: snapshot 2 for THI, snapshot 0 for transductive settings. Supply snapshot=0/1/2 explicitly for THI train/validation/test evaluation, and an explicit mask when needed. Read stored snapshot labels with data["snapshot"]; PyG also has a native Data.snapshot method.
 
-TH/THI are unavailable for city-reviews, city-roads-M, city-roads-L and web-traffic. They display N/A and validation rejects submitted values. Supported but missing cells display —. A table slice with no submitted values explains its coverage rather than showing an all-dash ranking.
+TH/THI are unavailable for city-reviews, city-roads-M, city-roads-L and web-traffic. The leaderboard hides unavailable dataset columns by default. Turn off **Hide N/A columns** to see those columns with N/A cells. Validation rejects submissions for unsupported settings. Supported but missing cells display —. A table slice with no submitted values explains its coverage rather than showing an all-dash ranking.
 
 The dataset release is v1, [Zenodo DOI 10.5281/zenodo.16895532](https://doi.org/10.5281/zenodo.16895532), Apache-2.0. The repository code uses MIT.
 
@@ -114,7 +114,7 @@ leaderboard.xlsx is the primary spreadsheet download: text uses explicit OOXML s
 
 The stable CSV column order is submission_id,model_name,model_variant,setting,task,dataset,metric,value,std,num_runs,method_type,hparam_trials,code_availability,paper_url,code_url,provenance,verification,submitted_at,source_issue.
 
-The URL carries setting,task,q,code,sort,order,submission so a filtered view or result dialog can be shared. Back/Forward restores state. Failed data loads offer Retry and a canonical CSV fallback. Model dialogs contain keyboard focus and restore it on close. The header contains only the original Yandex Research logo linking to the Research home page; it has no section navigation or mobile menu.
+The URL carries setting,task,q,code,hide_na,sort,order,submission so a filtered view or result dialog can be shared. The `hide_na=0` parameter shows unavailable columns. Back/Forward restores state. Failed data loads offer Retry and a canonical CSV fallback. Model dialogs contain keyboard focus and restore it on close. The header contains only the original Yandex Research logo linking to the Research home page; it has no section navigation or mobile menu.
 
 ## Public Issue lifecycle and manual handover
 
@@ -153,7 +153,7 @@ Official resources: [paper](https://arxiv.org/abs/2409.14500), [official code](h
 
 ## Project pages
 
-The public site has four native static pages: Home (`index.html`), Datasets (`datasets.html`), Leaderboard (`leaderboard.html`) and Getting Started (`getting-started.html`). Each shares the original linked Research logo and a separate project navigation with `aria-current`. Source HTML remains readable without JavaScript on informational pages. The builder copies all flat HTML pages and adds deterministic content versions to CSS/JS URLs.
+The public site has four native static pages: Home (`index.html`), Datasets (`datasets.html`), Leaderboard (`leaderboard.html`) and Get Started (`getting-started.html`). Each shares the original linked Research logo and a separate project navigation with `aria-current`. Source HTML remains readable without JavaScript on informational pages. The builder copies all flat HTML pages and adds deterministic content versions to CSS/JS URLs.
 
 Old root links carrying leaderboard query state or leaderboard anchors redirect to the new leaderboard route without dropping query parameters or the fragment. The All datasets view presents each dataset's own Accuracy/AP/R² column. Sorting by a metric uses one dataset at a time. HPO metadata summarizes actual per-result budgets, with unknown values kept unknown and mixed budgets shown as Varies. Small screens keep the metadata in each model's detail card.
 

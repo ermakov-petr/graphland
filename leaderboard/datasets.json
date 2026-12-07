@@ -92,7 +92,7 @@
       "metric": "r2",
       "higher_is_better": true,
       "available_settings": ["RL", "RH", "TH", "THI"],
-      "display": {"style": "number", "decimals": 3},
+      "display": {"style": "percentage", "decimals": 2},
       "source": {"name": "GraphLand v1 on Zenodo", "url": "https://doi.org/10.5281/zenodo.16895532"},
       "release_version": "v1",
       "license": "Apache-2.0"
@@ -104,7 +104,7 @@
       "metric": "r2",
       "higher_is_better": true,
       "available_settings": ["RL", "RH", "TH", "THI"],
-      "display": {"style": "number", "decimals": 3},
+      "display": {"style": "percentage", "decimals": 2},
       "source": {"name": "GraphLand v1 on Zenodo", "url": "https://doi.org/10.5281/zenodo.16895532"},
       "release_version": "v1",
       "license": "Apache-2.0"
@@ -116,7 +116,7 @@
       "metric": "r2",
       "higher_is_better": true,
       "available_settings": ["RL", "RH"],
-      "display": {"style": "number", "decimals": 3},
+      "display": {"style": "percentage", "decimals": 2},
       "source": {"name": "GraphLand v1 on Zenodo", "url": "https://doi.org/10.5281/zenodo.16895532"},
       "release_version": "v1",
       "license": "Apache-2.0"
@@ -128,7 +128,7 @@
       "metric": "r2",
       "higher_is_better": true,
       "available_settings": ["RL", "RH"],
-      "display": {"style": "number", "decimals": 3},
+      "display": {"style": "percentage", "decimals": 2},
       "source": {"name": "GraphLand v1 on Zenodo", "url": "https://doi.org/10.5281/zenodo.16895532"},
       "release_version": "v1",
       "license": "Apache-2.0"
@@ -140,7 +140,7 @@
       "metric": "r2",
       "higher_is_better": true,
       "available_settings": ["RL", "RH", "TH", "THI"],
-      "display": {"style": "number", "decimals": 3},
+      "display": {"style": "percentage", "decimals": 2},
       "source": {"name": "GraphLand v1 on Zenodo", "url": "https://doi.org/10.5281/zenodo.16895532"},
       "release_version": "v1",
       "license": "Apache-2.0"
@@ -152,7 +152,7 @@
       "metric": "r2",
       "higher_is_better": true,
       "available_settings": ["RL", "RH", "TH", "THI"],
-      "display": {"style": "number", "decimals": 3},
+      "display": {"style": "percentage", "decimals": 2},
       "source": {"name": "GraphLand v1 on Zenodo", "url": "https://doi.org/10.5281/zenodo.16895532"},
       "release_version": "v1",
       "license": "Apache-2.0"
@@ -164,7 +164,7 @@
       "metric": "r2",
       "higher_is_better": true,
       "available_settings": ["RL", "RH"],
-      "display": {"style": "number", "decimals": 3},
+      "display": {"style": "percentage", "decimals": 2},
       "source": {"name": "GraphLand v1 on Zenodo", "url": "https://doi.org/10.5281/zenodo.16895532"},
       "release_version": "v1",
       "license": "Apache-2.0"
