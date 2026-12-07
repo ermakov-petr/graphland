@@ -1517,7 +1517,7 @@ button:disabled {
 }
 .page-lead,
 .article-copy > p,
-.dataset-description > p:not(.dataset-tags),
+.dataset-description > p,
 .section-description,
 .guide-notes li,
 .legend-list dd,
@@ -1534,7 +1534,7 @@ button:disabled {
 .page-lead a,
 .article-copy > p a,
 .section-description a,
-.dataset-description > p:not(.dataset-tags) a,
+.dataset-description > p a,
 .guide-notes li a,
 .table-footnote a {
   display: inline;
@@ -1576,9 +1576,6 @@ button:disabled {
 .dataset-index a:hover { color: var(--gray-700); }
 .dataset-description { position: relative; border-top: 1px solid var(--black); padding-block: 28px; }
 .dataset-anchor { display: block; position: absolute; top: 0; }
-.dataset-tags { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 18px; }
-.dataset-tags a { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; color: var(--gray-700); text-decoration: underline; text-underline-offset: 3px; }
-.dataset-tags a:hover { color: var(--black); }
 .dataset-license { white-space: nowrap; }
 .code-block { max-width: var(--code-width); margin: 20px 0; padding: 24px; overflow-x: auto; border: 1px solid var(--gray-200); border-radius: 0; background: var(--gray-100); font-size: 14px; line-height: 1.7; tab-size: 4; }
 .code-block code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: inherit; }

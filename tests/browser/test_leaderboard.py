@@ -2728,15 +2728,13 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertGreaterEqual(line['left'],geometry['left']-1)
                     self.assertLessEqual(line['right'],geometry['right']+1)
 
-    def test_dataset_description_links_reveal_the_ranked_column(self):
+    def test_shared_leaderboard_urls_reveal_the_ranked_dataset_column(self):
         self.page.emulate_media(reduced_motion='reduce')
         for width in (320, 1280):
             self.page.set_viewport_size({'width': width, 'height': 900})
             for dataset_id in ('twitch-views', 'city-roads-M', 'city-roads-L'):
                 with self.subTest(width=width, dataset=dataset_id):
-                    self.page.goto(self.base + 'datasets.html')
-                    self.page.get_by_role('link', name=f'Leaderboard results on {dataset_id} dataset', exact=True).click()
-                    self.page.wait_for_function('document.querySelector("#leaderboard-panel").getAttribute("aria-busy")==="false"')
+                    self.open(f'?task=node_regression&sort={dataset_id}&order=desc#leaderboard')
                     selector = f'[data-sort-key="{dataset_id}"]'
                     self.page.wait_for_function('''selector => {
                         const button = document.querySelector(selector);

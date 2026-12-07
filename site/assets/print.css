@@ -25,8 +25,6 @@
   .project-resources { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14pt; }
   .project-resources li { padding-block: 8pt; }
   .dataset-description { padding-block: 6pt; }
-  .dataset-tags { margin-top: 6pt; }
-  .dataset-tags a { min-height: 16pt; }
   h1, h2, h3, summary { break-after: avoid; }
   p, li { orphans: 3; widows: 3; }
   .legend-list > div, .dataset-description { break-inside: avoid; }
