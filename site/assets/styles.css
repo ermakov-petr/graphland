@@ -1559,6 +1559,9 @@ button:disabled {
   .project-navigation a { line-height: 1.3; }
   .page-lead { margin-top: 20px; }
 }
+@media screen and (max-width: 999px) {
+  .project-resources { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.7fr); }
+}
 @media (max-width: 767px) {
   :root { --page-heading-size: 30px; --page-heading-line: 1.08; --prose-size: 15px; --intro-spacing: 24px; --section-spacing: 32px; }
   .project-navigation { gap: 24px; padding-top: 12px; padding-bottom: 8px; }
