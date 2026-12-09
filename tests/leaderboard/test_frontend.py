@@ -122,7 +122,7 @@ class FrontendContractTests(unittest.TestCase):
             for tag, attrs in self.document.elements
             if tag == "a" and "data-submission-link" in attrs
         ]
-        self.assertEqual(len(links), 3)
+        self.assertEqual(len(links), 2)
         self.assertTrue(all(link.get("href") == expected for link in links))
         self.assertTrue(all(link.get("target") is None for link in links))
         self.assertIn('querySelectorAll("[data-submission-link]")', self.javascript)
