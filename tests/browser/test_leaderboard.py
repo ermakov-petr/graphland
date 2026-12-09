@@ -133,6 +133,34 @@ class LeaderboardBrowserTests(unittest.TestCase):
             self.assert_custom_glyph_font(fonts[selector], postscript_name)
         self.brand_observations.append({'check': 'actual_fonts', 'responses': responses, 'platform_fonts': fonts})
 
+    def test_dataset_names_keep_their_font_across_leaderboard_views(self):
+        self.open('?task=all')
+        dataset_ids = {dataset['id'] for dataset in self.payload['datasets']}
+        names = self.page.locator('#leaderboard-head .dataset-name')
+        self.assertEqual(set(names.all_text_contents()), dataset_ids)
+
+        def font_families(elements):
+            return elements.evaluate_all('(nodes) => nodes.map(node => getComputedStyle(node).fontFamily)')
+
+        def assert_monospace(elements):
+            fonts = font_families(elements)
+            self.assertTrue(fonts)
+            self.assertTrue(all('monospace' in font for font in fonts), fonts)
+
+        assert_monospace(names)
+        metrics = self.page.locator('#leaderboard-head .sort-label:has(.dataset-name) small')
+        self.assertEqual(metrics.count(), len(dataset_ids))
+        self.assertTrue(all('monospace' not in font for font in font_families(metrics)))
+        self.page.emulate_media(media='print')
+        self.page.evaluate("dispatchEvent(new Event('beforeprint'))")
+        printed = self.page.locator('.print-record').first.locator('tbody th .dataset-name')
+        self.assertEqual(set(printed.all_text_contents()), dataset_ids)
+        assert_monospace(printed)
+        self.page.evaluate("dispatchEvent(new Event('afterprint'))")
+        self.page.emulate_media(media='screen')
+        self.page.locator('.model-button').first.click()
+        assert_monospace(self.page.locator('#model-dialog dt .dataset-name'))
+
     def test_brand_font_404_is_detected_despite_css_family_remaining_set(self):
         self.page.route('**/assets/brand/merriweather-light.woff2',
                         lambda route: route.fulfill(status=404, body='missing-font'))

@@ -121,18 +121,22 @@
   }
 
   function summarizeHparamTrials(submission, datasets, setting) {
-    const reported = datasets.filter((dataset) => isSettingAvailable(dataset, setting))
+    const entries = datasets.filter((dataset) => isSettingAvailable(dataset, setting))
       .map((dataset) => ({ dataset, result: getResult(submission, setting, dataset.id) }))
-      .filter(({ result }) => Number.isFinite(result?.value));
-    const budgets = reported.map(({ result }) => effectiveHparamTrials(submission, result));
+      .filter(({ result }) => Number.isFinite(result?.value))
+      .map(({ dataset, result }) => ({
+        name: dataset.display_name || dataset.id,
+        trials: effectiveHparamTrials(submission, result),
+      }));
+    const budgets = entries.map(({ trials }) => trials);
     const known = new Set(budgets.filter((value) => value !== null));
     const incomplete = budgets.some((value) => value === null);
     const label = known.size > 1 ? "Varies"
       : (incomplete || known.size === 0 ? "—" : String(known.values().next().value));
-    const details = reported.length ? reported.map(({ dataset, result }) =>
-      `${dataset.display_name || dataset.id}: ${effectiveHparamTrials(submission, result) ?? "unknown"}`,
+    const details = entries.length ? entries.map(({ name, trials }) =>
+      `${name}: ${trials ?? "unknown"}`,
     ).join("; ") : "No reported results in this view";
-    return { label, details };
+    return { label, details, entries };
   }
 
   function reportedDeviation(result) {
@@ -445,7 +449,7 @@
     button.addEventListener("click", () => setSort(key));
 
     const labelContainer = createElement("span", "sort-label");
-    labelContainer.append(createElement("span", null, label));
+    labelContainer.append(createElement("span", isGlobalSort(key) ? null : "dataset-name", label));
     if (secondaryLabel) {
       labelContainer.append(document.createTextNode(" "));
       labelContainer.append(createElement("small", null, secondaryLabel));
@@ -863,7 +867,8 @@
 
   function appendDetail(list, label, value, url) {
     const row = document.createElement("div");
-    const term = createElement("dt", null, label);
+    const term = document.createElement("dt");
+    term.append(label);
     const description = document.createElement("dd");
     const safeUrl = safeExternalUrl(url);
     if (safeUrl) {
@@ -873,7 +878,7 @@
       link.rel = "noopener noreferrer";
       description.append(link);
     } else {
-      description.textContent = value === null || value === undefined || value === "" ? "Not provided" : String(value);
+      description.append(value === null || value === undefined || value === "" ? "Not provided" : value);
     }
     row.append(term, description);
     list.append(row);
@@ -964,7 +969,14 @@
     }
     appendDetail(details, "Method type", methodLabel(submission.method_type));
     const budgetSummary = summarizeHparamTrials(submission, taskDatasets(), state.setting);
-    appendDetail(details, "Hyperparameter trials in this view", `${budgetSummary.label}. ${budgetSummary.details}`);
+    const budgetDetails = document.createDocumentFragment();
+    budgetDetails.append(`${budgetSummary.label}. `);
+    budgetSummary.entries.forEach(({ name, trials }, index) => {
+      if (index) budgetDetails.append("; ");
+      budgetDetails.append(createElement("span", "dataset-name", name), `: ${trials ?? "unknown"}`);
+    });
+    if (!budgetSummary.entries.length) budgetDetails.append(budgetSummary.details);
+    appendDetail(details, "Hyperparameter trials in this view", budgetDetails);
     appendDetail(details, "Tuning protocol", submission.tuning_protocol);
     if (submission.schema_version === "1.0") {
       appendDetail(details, "Legacy hyperparameter trials", submission.hparam_trials);
@@ -1000,7 +1012,8 @@
       const runs = result.num_runs ?? submission.num_runs;
       const trials = effectiveHparamTrials(submission, result);
       const metric = state.tasksById.get(dataset.task)?.metric_label || dataset.metric;
-      appendDetail(resultDetails, dataset.display_name, `${metric}: ${formatMetric(result, dataset)} · ${runs ?? "unknown"} runs · hyperparameter trials: ${trials ?? "unknown"}`);
+      const name = createElement("span", "dataset-name", dataset.display_name || dataset.id);
+      appendDetail(resultDetails, name, `${metric}: ${formatMetric(result, dataset)} · ${runs ?? "unknown"} runs · hyperparameter trials: ${trials ?? "unknown"}`);
     }
     if (!resultDetails.childElementCount) appendDetail(resultDetails, "Coverage", "No results submitted in this view.");
     elements.dialogContent.append(badges, lead, details, resultHeading, resultDetails);

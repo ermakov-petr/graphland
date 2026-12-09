@@ -1,5 +1,7 @@
 # GraphLand visual reference
 
+Dataset identifiers such as `artnet-exp` and `city-roads-M` use the system monospace font in prose, links, tables, model details and print. Metric labels and scores keep the surrounding typeface.
+
 All four GraphLand pages follow the shared visual system of [Yandex Research](https://research.yandex.com/). Their white scientific introductions follow [Publications](https://research.yandex.com/publications); the same header, fonts and responsive container were checked against [About](https://research.yandex.com/about). These are measurements of the public site captured on 2026-10-08, rather than a claim of official design-system certification. A fresh reference capture on 2026-10-26 confirmed that both original logo SVG geometries, all five font files and the reference stylesheets remain unchanged. Publications retains the 48px / 40px / 30px heading scale used here; the larger homepage heading belongs to its distinct landing-page composition.
 
 | Viewport | Content width / horizontal gutters | Fixed header | Two-part logo | Standard H1 |
