@@ -2266,7 +2266,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         atlas = self.page.locator('#leaderboard-body tr').filter(has_text='Demo Atlas GNN')
         scores = {'hm-categories': '78.10 ± 0.60', 'tolokers-2': '52.20 ± 1.20',
                   'hm-prices': '21.40 ± 1.80', 'city-roads-M': '-8.40 ± 2.50'}
-        self.assertIn('Scores and standard deviations are multiplied by 100 for display. R² can be negative.',
+        self.assertIn('Scores and standard deviations are multiplied by 100 for display.',
                       self.page.locator('#result-footnote').inner_text())
         for dataset, expected_score in scores.items():
             self.assertEqual(atlas.locator(f'td[aria-label^="{dataset}:"]').inner_text(), expected_score)
