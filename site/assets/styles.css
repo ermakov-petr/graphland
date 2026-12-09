@@ -105,6 +105,12 @@ a {
   text-decoration: none;
 }
 
+@media screen {
+  code:not(.dataset-name) { color: #8a2635; }
+  code > .text-link { color: inherit; }
+  .code-block .dataset-name { color: var(--black); }
+}
+
 p,
 h1,
 h2,

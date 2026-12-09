@@ -37,7 +37,7 @@ python -m pip install &quot;torch-geometric&gt;=2.8.0&quot; pandas scikit-learn 
 
 dataset = GraphLandDataset(
     root=<span class="syntax-string">&quot;data/graphland&quot;</span>,
-    name=<span class="syntax-string">&quot;artnet-views&quot;</span>,
+    name=<span class="syntax-string">&quot;<span class="dataset-name">artnet-views</span>&quot;</span>,
     split=<span class="syntax-string">&quot;RL&quot;</span>,  <span class="syntax-comment"># RH and TH also return one graph.</span>
 )
 data = dataset[<span class="syntax-number">0</span>]
@@ -83,7 +83,7 @@ print(<span class="syntax-string">f&quot;Test R²: {test_r2:.4f}&quot;</span>)
 
 dataset = GraphLandDataset(
     root=<span class="syntax-string">&quot;data/graphland&quot;</span>,
-    name=<span class="syntax-string">&quot;artnet-views&quot;</span>,
+    name=<span class="syntax-string">&quot;<span class="dataset-name">artnet-views</span>&quot;</span>,
     split=<span class="syntax-string">&quot;THI&quot;</span>,
 )
 train_data, val_data, test_data = dataset
