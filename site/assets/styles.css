@@ -907,10 +907,6 @@ button {
   color: var(--white);
 }
 
-.footer-meta p {
-  margin: 0;
-}
-
 .footer-links {
   display: flex;
   flex-wrap: wrap;
@@ -922,17 +918,6 @@ button {
 }
 
 .footer-links a:hover {
-  color: var(--white);
-}
-
-.footer-inner .footer-meta {
-  margin-top: 24px;
-  color: #999;
-  font-size: 15px;
-  line-height: 1.3;
-}
-
-.footer-meta a:hover {
   color: var(--white);
 }
 
@@ -1167,10 +1152,6 @@ button:disabled {
     line-height: 1.3;
   }
 
-  .footer-inner .footer-meta {
-    font-size: 13px;
-  }
-
   .leaderboard-section {
     padding-block: 36px;
   }
@@ -1265,11 +1246,6 @@ button:disabled {
     align-items: flex-start;
     gap: 10px;
     font-size: 20px;
-    line-height: 1.4;
-  }
-
-  .footer-inner .footer-meta {
-    font-size: 14px;
     line-height: 1.4;
   }
 
