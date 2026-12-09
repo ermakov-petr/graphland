@@ -464,7 +464,7 @@ button {
   height: 24px;
   padding: 3px;
   border-radius: 999px;
-  background: var(--gray-700);
+  background: #929292;
   transition: background-color 160ms ease;
 }
 
