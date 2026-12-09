@@ -1526,7 +1526,7 @@ button:disabled {
 .dataset-anchor { display: block; position: absolute; top: 0; }
 .dataset-license { white-space: nowrap; }
 .dataset-name { font-family: var(--font-mono); }
-.dataset-index span.dataset-name,
+.dataset-index span.dataset-name { white-space: nowrap; }
 .dataset-description .dataset-name,
 .project-page p .dataset-name,
 .guide-notes .dataset-name { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
