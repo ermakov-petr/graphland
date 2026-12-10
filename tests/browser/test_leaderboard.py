@@ -509,7 +509,14 @@ class LeaderboardBrowserTests(unittest.TestCase):
                             const cancel = () => {
                                 const v = document.querySelector('.table-scroll');
                                 v.scrollLeft = 0;
-                                v.dispatchEvent(new Event(event, {bubbles:true}));
+                                if (event === 'touchstart') {
+                                    const touch = new Touch({identifier:1, target:v, clientX:20, clientY:20});
+                                    v.dispatchEvent(new TouchEvent(event, {bubbles:true, touches:[touch]}));
+                                } else if (event === 'wheel') {
+                                    v.dispatchEvent(new WheelEvent(event, {bubbles:true, deltaX:-40}));
+                                } else {
+                                    v.dispatchEvent(new PointerEvent(event, {bubbles:true, pointerType:'mouse'}));
+                                }
                                 window.layoutInputApplied = true;
                             };
                             if (phase === 'next-frame') requestAnimationFrame(cancel);
