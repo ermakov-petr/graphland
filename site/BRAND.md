@@ -1,5 +1,9 @@
 # GraphLand visual reference
 
+Dataset identifiers such as `artnet-exp` and `city-roads-M` use the system monospace font in prose, links, tables, model details and print. Metric labels and scores keep the surrounding typeface.
+
+On screen, code uses dark red (`#8a2635`). Python examples retain syntax highlighting. Dataset names stay neutral, including names used as string arguments in those examples.
+
 All four GraphLand pages follow the shared visual system of [Yandex Research](https://research.yandex.com/). Their white scientific introductions follow [Publications](https://research.yandex.com/publications); the same header, fonts and responsive container were checked against [About](https://research.yandex.com/about). These are measurements of the public site captured on 2026-10-08, rather than a claim of official design-system certification. A fresh reference capture on 2026-10-26 confirmed that both original logo SVG geometries, all five font files and the reference stylesheets remain unchanged. Publications retains the 48px / 40px / 30px heading scale used here; the larger homepage heading belongs to its distinct landing-page composition.
 
 | Viewport | Content width / horizontal gutters | Fixed header | Two-part logo | Standard H1 |
@@ -41,7 +45,7 @@ Modified keyboard shortcuts remain native. Model details open at the start of th
 
 Code and BibTeX panels progressively expose a compact Copy action when the Clipboard API is available. Their square surface, reading width, monospace type and native horizontal scrolling remain shared. Copy uses the exact code text, announces success only after the write resolves, and keeps keyboard focus while pending. Failure gives a manual-copy instruction without moving focus or changing text selection. Without JavaScript or Clipboard API support, the original selectable code remains available.
 
-The off switch uses the existing #666 neutral so its white thumb remains distinguishable (5.74:1); the on state remains black. In forced-colors mode, the switch and close icon use the user's system palette, with explicit borders and focus outlines, without switch color transitions. Automatic color adjustment is overridden only for these system-colored drawings and for a white backing behind the unchanged black logo SVGs. The logo otherwise disappears against a dark forced-color canvas. Current-page navigation gains an underline, and only the selected task/setting tab retains its bottom border: forced colors can otherwise erase the gray active distinction and reveal every transparent border. These targeted adaptations do not constitute a full accessibility certification.
+Both leaderboard switches use a light gray (#929292) track when off and a black track when on. The white thumb has 3.11:1 contrast against the off track. In forced-colors mode, the switch and close icon use the user's system palette, with explicit borders and focus outlines, without switch color transitions. Automatic color adjustment is overridden only for these system-colored drawings and for a white backing behind the unchanged black logo SVGs. The logo otherwise disappears against a dark forced-color canvas. Current-page navigation gains an underline, and only the selected task/setting tab retains its bottom border: forced colors can otherwise erase the gray active distinction and reveal every transparent border. These targeted adaptations do not constitute a full accessibility certification.
 
 Sortable column names include both visible lines: the dataset and its metric (or Model and Name / variant), followed by the next sort direction. Explicit text-node spaces separate visually stacked labels and model variants without changing flex layout. This keeps spoken/computed names aligned with the table's visible labels; arrows remain decorative.
 
@@ -77,7 +81,7 @@ Section links use ordinary immediate scrolling. Global smooth scrolling could fi
 
 On a fresh Protocol or Submit fragment visit, the application also settles the section position once after results and fonts finish loading. Native redirects can otherwise retain the earlier layout position. Any intervening pointer, touch, wheel or keyboard input, focus movement, history/fragment navigation, page departure or printing cancels the correction. It does not move focus or add a history entry, and skips reloads, history-restored documents and ordinary visits without those fragments.
 
-Printed resource links share a wrapping row above the release information. Dataset descriptions use 6pt vertical padding, matching the compact paper rhythm.
+Printed footer links share a wrapping row. Dataset descriptions use 6pt vertical padding, matching the compact paper rhythm.
 
 The mobile navigation grid adapts to enlarged user text: its two default columns become a full-width column when their text-based minimum no longer fits. Links and page titles may wrap rather than widen the document. A ResizeObserver tracks the navigation and its links so the current section stays horizontally visible after text-size changes; it does not reset ordinary manual scrolling or move the document vertically.
 

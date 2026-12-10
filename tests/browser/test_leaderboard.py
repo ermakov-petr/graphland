@@ -133,6 +133,46 @@ class LeaderboardBrowserTests(unittest.TestCase):
             self.assert_custom_glyph_font(fonts[selector], postscript_name)
         self.brand_observations.append({'check': 'actual_fonts', 'responses': responses, 'platform_fonts': fonts})
 
+    def test_dataset_names_keep_their_font_across_leaderboard_views(self):
+        self.open('?task=all')
+        dataset_ids = {dataset['id'] for dataset in self.payload['datasets']}
+        names = self.page.locator('#leaderboard-head .dataset-name')
+        self.assertEqual(set(names.all_text_contents()), dataset_ids)
+
+        def font_families(elements):
+            return elements.evaluate_all('(nodes) => nodes.map(node => getComputedStyle(node).fontFamily)')
+
+        def assert_monospace(elements):
+            fonts = font_families(elements)
+            self.assertTrue(fonts)
+            self.assertTrue(all('monospace' in font for font in fonts), fonts)
+
+        assert_monospace(names)
+        metrics = self.page.locator('#leaderboard-head .sort-label:has(.dataset-name) small')
+        self.assertEqual(metrics.count(), len(dataset_ids))
+        self.assertTrue(all('monospace' not in font for font in font_families(metrics)))
+        self.page.emulate_media(media='print')
+        self.page.evaluate("dispatchEvent(new Event('beforeprint'))")
+        printed = self.page.locator('.print-record').first.locator('tbody th .dataset-name')
+        self.assertEqual(set(printed.all_text_contents()), dataset_ids)
+        assert_monospace(printed)
+        self.page.evaluate("dispatchEvent(new Event('afterprint'))")
+        self.page.emulate_media(media='screen')
+        self.page.locator('.model-button').first.click()
+        assert_monospace(self.page.locator('#model-dialog dt .dataset-name'))
+
+    def test_code_accent_excludes_dataset_names_in_prose_and_python(self):
+        self.page.goto(self.base + 'getting-started.html')
+        color = '(el) => getComputedStyle(el).color'
+        accent = self.page.get_by_text('split="THI"', exact=True).evaluate(color)
+        red, green, blue = map(int, re.findall(r'\d+', accent))
+        self.assertGreater(red, max(green, blue))
+        self.assertEqual(self.page.get_by_role('link', name='pyg.datasets.GraphLandDataset').evaluate(color), accent)
+        for name in self.page.get_by_text('artnet-views', exact=True).all():
+            red, green, blue = map(int, re.findall(r'\d+', name.evaluate(color)))
+            self.assertEqual(red, green)
+            self.assertEqual(green, blue)
+
     def test_brand_font_404_is_detected_despite_css_family_remaining_set(self):
         self.page.route('**/assets/brand/merriweather-light.woff2',
                         lambda route: route.fulfill(status=404, body='missing-font'))
@@ -469,7 +509,14 @@ class LeaderboardBrowserTests(unittest.TestCase):
                             const cancel = () => {
                                 const v = document.querySelector('.table-scroll');
                                 v.scrollLeft = 0;
-                                v.dispatchEvent(new Event(event, {bubbles:true}));
+                                if (event === 'touchstart') {
+                                    const touch = new Touch({identifier:1, target:v, clientX:20, clientY:20});
+                                    v.dispatchEvent(new TouchEvent(event, {bubbles:true, touches:[touch]}));
+                                } else if (event === 'wheel') {
+                                    v.dispatchEvent(new WheelEvent(event, {bubbles:true, deltaX:-40}));
+                                } else {
+                                    v.dispatchEvent(new PointerEvent(event, {bubbles:true, pointerType:'mouse'}));
+                                }
                                 window.layoutInputApplied = true;
                             };
                             if (phase === 'next-frame') requestAnimationFrame(cancel);
@@ -2266,7 +2313,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         atlas = self.page.locator('#leaderboard-body tr').filter(has_text='Demo Atlas GNN')
         scores = {'hm-categories': '78.10 ± 0.60', 'tolokers-2': '52.20 ± 1.20',
                   'hm-prices': '21.40 ± 1.80', 'city-roads-M': '-8.40 ± 2.50'}
-        self.assertIn('Scores and standard deviations are multiplied by 100 for display. R² can be negative.',
+        self.assertIn('Scores and standard deviations are multiplied by 100 for display.',
                       self.page.locator('#result-footnote').inner_text())
         for dataset, expected_score in scores.items():
             self.assertEqual(atlas.locator(f'td[aria-label^="{dataset}:"]').inner_text(), expected_score)
@@ -2488,11 +2535,13 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.open('?task=all')
         self.page.locator('.model-button').first.click()
         labels = {task['id']: task['metric_label'] for task in self.payload['config']['task_families']}
-        datasets = {dataset['display_name']: labels[dataset['task']] for dataset in self.payload['datasets']}
+        datasets = {dataset['id']: labels[dataset['task']] for dataset in self.payload['datasets']}
         results = self.page.locator('#dialog-content .detail-list').last.locator('div')
         self.assertGreater(results.count(), 0)
         for result in results.all():
             self.assertTrue(result.locator('dd').inner_text().startswith(datasets[result.locator('dt').inner_text()]+': '))
+        budget_names = self.page.locator('#dialog-content dd .dataset-name').all_text_contents()
+        self.assertCountEqual(budget_names, results.locator('dt').all_text_contents())
 
     def test_reproduced_submission_shows_code_and_evidence_without_status_badges(self):
         payload = copy.deepcopy(self.payload)
@@ -2747,13 +2796,17 @@ class LeaderboardBrowserTests(unittest.TestCase):
             with self.subTest(width=width):
                 self.page.set_viewport_size({'width':width,'height':900})
                 self.open('?task=node_regression&sort=web-traffic&order=desc')
-                self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
-                geometry=self.page.locator('[data-sort-key="web-traffic"]').evaluate('''e=>{
-                    const cell=e.parentElement.getBoundingClientRect(),first=e.closest('tr').cells[0].getBoundingClientRect(),viewport=e.closest('.table-scroll').getBoundingClientRect();
-                    return {left:cell.left,right:cell.right,firstRight:first.right,viewportRight:viewport.right};
+                # A nonzero scroll offset can be left over from the previous width.
+                # Wait for the linked column itself to reach its final position.
+                self.page.wait_for_function('''() => {
+                    const button = document.querySelector('[data-sort-key="web-traffic"]');
+                    if (!button) return false;
+                    const cell = button.parentElement.getBoundingClientRect();
+                    const first = button.closest('tr').cells[0].getBoundingClientRect();
+                    const viewport = button.closest('.table-scroll').getBoundingClientRect();
+                    return Math.abs(cell.left - first.right) <= 1
+                        && Math.abs(cell.right - viewport.right) <= 1;
                 }''')
-                self.assertAlmostEqual(geometry['left'],geometry['firstRight'],delta=1)
-                self.assertAlmostEqual(geometry['right'],geometry['viewportRight'],delta=1)
 
     def test_long_regression_values_wrap_inside_their_mobile_cells(self):
         payload=copy.deepcopy(self.payload)
@@ -2827,20 +2880,103 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertEqual(task.get_attribute('aria-selected'), 'true')
                 self.assertEqual(rank.get_attribute('aria-sort'), 'descending')
 
+    def scroll_table_left_with_keyboard(self):
+        viewport = self.page.locator('.table-scroll')
+        viewport.focus()
+        before = viewport.evaluate('v => v.scrollLeft')
+        self.page.keyboard.press('ArrowLeft')
+        current = viewport.evaluate('v => v.scrollLeft')
+        self.assertGreater(current, 0)
+        self.assertLess(current, before)
+        return current
+
     def test_linked_sort_reveals_after_history_without_resetting_manual_scroll(self):
         self.page.set_viewport_size({'width':375,'height':900})
         self.page.emulate_media(reduced_motion='reduce')
         self.open('?task=node_regression&sort=web-traffic&order=desc')
         viewport=self.page.locator('.table-scroll')
         self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
-        viewport.evaluate('(e)=>e.scrollLeft=100')
+        position = self.scroll_table_left_with_keyboard()
         self.page.locator('#model-search').fill('Demo')
         self.page.wait_for_timeout(300)
-        self.assertEqual(viewport.evaluate('(e)=>e.scrollLeft'),100)
+        self.assertEqual(viewport.evaluate('(e)=>e.scrollLeft'), position)
         self.page.locator('#task-tab-multiclass_node_classification').click()
         self.page.go_back()
         self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
         self.assertEqual(self.page.locator('[data-sort-key="web-traffic"]').locator('..').get_attribute('aria-sort'),'descending')
+
+    def test_linked_column_follows_late_table_width_until_manual_scroll(self):
+        self.page.set_viewport_size({'width': 320, 'height': 900})
+        # Hold the table at its three-column loading width until both initial
+        # reveal passes have finished, then let all seven columns take space.
+        self.page.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+            const style = document.createElement('style');
+            style.id = 'loading-width';
+            style.textContent = '#leaderboard-table { --dataset-count: 3 !important; }';
+            document.head.append(style);
+        });""")
+        for manual in (False, True):
+            with self.subTest(manual=manual):
+                self.open('?task=node_regression&sort=web-traffic&order=desc')
+                viewport = self.page.locator('.table-scroll')
+                self.page.wait_for_function("""() => {
+                    const v = document.querySelector('.table-scroll');
+                    return v.scrollLeft > 0 && v.scrollLeft === v.scrollWidth - v.clientWidth;
+                }""")
+                self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+                if manual:
+                    viewport.hover()
+                    before = viewport.evaluate('v => v.scrollLeft')
+                    self.page.mouse.wheel(-120, 0)
+                    self.page.wait_for_function(
+                        "x => Math.abs(document.querySelector('.table-scroll').scrollLeft - x) <= 1",
+                        arg=before - 120)
+                    position = viewport.evaluate('v => v.scrollLeft')
+                self.page.locator('#loading-width').evaluate('e => e.remove()')
+                self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+                if manual:
+                    self.assertEqual(viewport.evaluate('v => v.scrollLeft'), position)
+                else:
+                    self.assertAlmostEqual(viewport.evaluate('v => v.scrollLeft'),
+                                           viewport.evaluate('v => v.scrollWidth - v.clientWidth'), delta=1)
+
+    def test_linked_column_follows_viewport_resize_until_manual_scroll(self):
+        aligned = """() => {
+            const v = document.querySelector('.table-scroll');
+            const header = v.querySelector('[data-sort-key="web-traffic"]').closest('th');
+            const model = header.parentElement.cells[0].getBoundingClientRect();
+            const column = header.getBoundingClientRect();
+            return Math.abs(column.left - model.right) <= 1
+                && Math.abs(column.right - v.getBoundingClientRect().right) <= 1;
+        }"""
+        viewport = self.page.locator('.table-scroll')
+        for manual in (False, True):
+            with self.subTest(manual=manual):
+                self.page.set_viewport_size({'width': 390, 'height': 900})
+                self.open('?task=node_regression&sort=web-traffic&order=desc')
+                self.page.wait_for_function(aligned)
+                # Both size changes can finish before ResizeObserver delivers
+                # its first notification. A browser clamp is not reader input.
+                self.assertTrue(viewport.evaluate("""v => {
+                    const table = v.querySelector('table');
+                    const count = table.style.getPropertyValue('--dataset-count');
+                    const before = v.scrollLeft;
+                    table.style.setProperty('--dataset-count', '3');
+                    const clamped = v.scrollLeft;
+                    table.style.setProperty('--dataset-count', count);
+                    return clamped < before;
+                }"""))
+                self.page.wait_for_function(aligned)
+                self.page.set_viewport_size({'width': 320, 'height': 900})
+                self.page.wait_for_function(aligned)
+                if manual:
+                    position = self.scroll_table_left_with_keyboard()
+                self.page.set_viewport_size({'width': 390, 'height': 900})
+                if manual:
+                    self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+                    self.assertEqual(viewport.evaluate('v => v.scrollLeft'), position)
+                else:
+                    self.page.wait_for_function(aligned)
 
     def test_linked_sort_reveals_before_fonts_and_respects_intervening_scroll(self):
         for manually_scrolled in (False,True):
@@ -2853,11 +2989,12 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertEqual(len(pending),1)
                 viewport=self.page.locator('.table-scroll')
                 self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
-                if manually_scrolled:viewport.evaluate('(e)=>e.scrollLeft=100')
+                if manually_scrolled:
+                    position = self.scroll_table_left_with_keyboard()
                 pending[0].fulfill(body=(ROOT/'site/assets/brand/ys-text-medium.woff2').read_bytes(),content_type='font/woff2')
                 self.page.evaluate('document.fonts.ready')
                 self.page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
-                if manually_scrolled:self.assertEqual(viewport.evaluate('(e)=>e.scrollLeft'),100)
+                if manually_scrolled:self.assertEqual(viewport.evaluate('(e)=>e.scrollLeft'), position)
                 else:self.assertGreater(viewport.evaluate('(e)=>e.scrollLeft'),500)
                 self.page.unroute('**/assets/brand/ys-text-medium.woff2')
 

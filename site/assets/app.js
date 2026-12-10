@@ -31,6 +31,7 @@
 
   const elements = {};
   let tableHintFrame = 0;
+  let linkedColumnReveal = null;
   let queryReplaceTimer = 0;
   let pendingReplaceUrl = null;
   let lastQueryReplaceWrite = -Infinity;
@@ -121,18 +122,22 @@
   }
 
   function summarizeHparamTrials(submission, datasets, setting) {
-    const reported = datasets.filter((dataset) => isSettingAvailable(dataset, setting))
+    const entries = datasets.filter((dataset) => isSettingAvailable(dataset, setting))
       .map((dataset) => ({ dataset, result: getResult(submission, setting, dataset.id) }))
-      .filter(({ result }) => Number.isFinite(result?.value));
-    const budgets = reported.map(({ result }) => effectiveHparamTrials(submission, result));
+      .filter(({ result }) => Number.isFinite(result?.value))
+      .map(({ dataset, result }) => ({
+        name: dataset.id,
+        trials: effectiveHparamTrials(submission, result),
+      }));
+    const budgets = entries.map(({ trials }) => trials);
     const known = new Set(budgets.filter((value) => value !== null));
     const incomplete = budgets.some((value) => value === null);
     const label = known.size > 1 ? "Varies"
       : (incomplete || known.size === 0 ? "—" : String(known.values().next().value));
-    const details = reported.length ? reported.map(({ dataset, result }) =>
-      `${dataset.display_name || dataset.id}: ${effectiveHparamTrials(submission, result) ?? "unknown"}`,
+    const details = entries.length ? entries.map(({ name, trials }) =>
+      `${name}: ${trials ?? "unknown"}`,
     ).join("; ") : "No reported results in this view";
-    return { label, details };
+    return { label, details, entries };
   }
 
   function reportedDeviation(result) {
@@ -445,7 +450,7 @@
     button.addEventListener("click", () => setSort(key));
 
     const labelContainer = createElement("span", "sort-label");
-    labelContainer.append(createElement("span", null, label));
+    labelContainer.append(createElement("span", isGlobalSort(key) ? null : "dataset-name", label));
     if (secondaryLabel) {
       labelContainer.append(document.createTextNode(" "));
       labelContainer.append(createElement("small", null, secondaryLabel));
@@ -669,6 +674,7 @@
     tableHintFrame = window.requestAnimationFrame(() => {
       tableHintFrame = 0;
       const scroll = elements.tableScroll;
+      linkedColumnReveal?.();
       // A large-text header must not take most of a short table viewport.
       // Keep horizontal pinning, but let this header scroll vertically.
       scroll.classList.toggle("free-table-header", scroll.clientHeight > 0
@@ -683,25 +689,48 @@
   }
 
   function bindTableHint() {
-    elements.tableScroll.addEventListener("scroll", scheduleTableHint, { passive: true });
+    const viewport = elements.tableScroll;
+    viewport.addEventListener("scroll", scheduleTableHint, { passive: true });
     window.addEventListener("resize", scheduleTableHint);
     if (typeof ResizeObserver === "function") {
       elements.tableSizeObserver = new ResizeObserver(scheduleTableHint);
-      elements.tableSizeObserver.observe(elements.tableScroll);
+      elements.tableSizeObserver.observe(viewport);
       elements.tableSizeObserver.observe(elements.table);
       elements.tableSizeObserver.observe(elements.tableHead);
     }
+
+    // Native resizing can clamp scrollLeft and then restore the old dimensions
+    // before ResizeObserver runs. Only reader input relinquishes the linked column.
+    const release = () => { linkedColumnReveal = null; };
+    viewport.addEventListener("wheel", (event) => {
+      if (event.deltaX || (event.shiftKey && event.deltaY)) release();
+    }, { passive: true });
+    viewport.addEventListener("keydown", (event) => {
+      if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) release();
+    });
+    viewport.addEventListener("focusin", (event) => {
+      if (event.target !== viewport) release();
+    });
+    viewport.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch") release();
+    }, { passive: true });
+    let touchOrigin;
+    viewport.addEventListener("touchstart", (event) => {
+      touchOrigin = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    viewport.addEventListener("touchmove", (event) => {
+      if (!touchOrigin || event.touches.length !== 1) return;
+      const { clientX, clientY } = event.touches[0];
+      if (Math.abs(clientX - touchOrigin.clientX) > Math.abs(clientY - touchOrigin.clientY)) release();
+    }, { passive: true });
   }
 
   function revealLinkedSortColumn() {
     const key = state.sortKey;
     const viewport = elements.tableScroll;
     if (isGlobalSort(key) || viewport.hidden) return;
-    let expectedScroll = viewport.scrollLeft;
-    // Reveal the ranked column immediately, then refine late font geometry.
-    // Do not undo a user's intervening horizontal scroll in the second pass.
     const reveal = () => {
-      if (state.sortKey !== key || viewport.hidden || Math.abs(viewport.scrollLeft - expectedScroll) > 1) return;
+      if (linkedColumnReveal !== reveal || viewport.hidden) return;
       const button = Array.from(elements.tableHead.querySelectorAll("[data-sort-key]"))
         .find((candidate) => candidate.dataset.sortKey === key);
       if (!button || button.disabled) return;
@@ -711,8 +740,8 @@
       const left = Math.max(bounds.left + viewport.clientLeft, first.right);
       const right = bounds.left + viewport.clientLeft + viewport.clientWidth;
       if (cell.left < left || cell.right > right) viewport.scrollLeft += cell.left - left;
-      expectedScroll = viewport.scrollLeft;
     };
+    linkedColumnReveal = reveal;
     // Percentage-sized table columns can settle one frame after their new
     // dataset count. Scroll only after that geometry reaches the viewport.
     const schedule = () => window.requestAnimationFrame(() => window.requestAnimationFrame(reveal));
@@ -721,6 +750,7 @@
   }
 
   function renderTable() {
+    linkedColumnReveal = null;
     if (!state.payload) {
       return;
     }
@@ -863,7 +893,8 @@
 
   function appendDetail(list, label, value, url) {
     const row = document.createElement("div");
-    const term = createElement("dt", null, label);
+    const term = document.createElement("dt");
+    term.append(label);
     const description = document.createElement("dd");
     const safeUrl = safeExternalUrl(url);
     if (safeUrl) {
@@ -873,7 +904,7 @@
       link.rel = "noopener noreferrer";
       description.append(link);
     } else {
-      description.textContent = value === null || value === undefined || value === "" ? "Not provided" : String(value);
+      description.append(value === null || value === undefined || value === "" ? "Not provided" : value);
     }
     row.append(term, description);
     list.append(row);
@@ -964,7 +995,14 @@
     }
     appendDetail(details, "Method type", methodLabel(submission.method_type));
     const budgetSummary = summarizeHparamTrials(submission, taskDatasets(), state.setting);
-    appendDetail(details, "Hyperparameter trials in this view", `${budgetSummary.label}. ${budgetSummary.details}`);
+    const budgetDetails = document.createDocumentFragment();
+    budgetDetails.append(`${budgetSummary.label}. `);
+    budgetSummary.entries.forEach(({ name, trials }, index) => {
+      if (index) budgetDetails.append("; ");
+      budgetDetails.append(createElement("span", "dataset-name", name), `: ${trials ?? "unknown"}`);
+    });
+    if (!budgetSummary.entries.length) budgetDetails.append(budgetSummary.details);
+    appendDetail(details, "Hyperparameter trials in this view", budgetDetails);
     appendDetail(details, "Tuning protocol", submission.tuning_protocol);
     if (submission.schema_version === "1.0") {
       appendDetail(details, "Legacy hyperparameter trials", submission.hparam_trials);
@@ -1000,7 +1038,8 @@
       const runs = result.num_runs ?? submission.num_runs;
       const trials = effectiveHparamTrials(submission, result);
       const metric = state.tasksById.get(dataset.task)?.metric_label || dataset.metric;
-      appendDetail(resultDetails, dataset.display_name, `${metric}: ${formatMetric(result, dataset)} · ${runs ?? "unknown"} runs · hyperparameter trials: ${trials ?? "unknown"}`);
+      const name = createElement("span", "dataset-name", dataset.id);
+      appendDetail(resultDetails, name, `${metric}: ${formatMetric(result, dataset)} · ${runs ?? "unknown"} runs · hyperparameter trials: ${trials ?? "unknown"}`);
     }
     if (!resultDetails.childElementCount) appendDetail(resultDetails, "Coverage", "No results submitted in this view.");
     elements.dialogContent.append(badges, lead, details, resultHeading, resultDetails);

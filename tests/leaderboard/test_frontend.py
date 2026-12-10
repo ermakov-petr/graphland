@@ -122,7 +122,7 @@ class FrontendContractTests(unittest.TestCase):
             for tag, attrs in self.document.elements
             if tag == "a" and "data-submission-link" in attrs
         ]
-        self.assertEqual(len(links), 3)
+        self.assertEqual(len(links), 2)
         self.assertTrue(all(link.get("href") == expected for link in links))
         self.assertTrue(all(link.get("target") is None for link in links))
         self.assertIn('querySelectorAll("[data-submission-link]")', self.javascript)
@@ -194,9 +194,8 @@ class FrontendContractTests(unittest.TestCase):
         )
 
     def test_only_submit_results_uses_a_chromatic_accent(self) -> None:
-        # Syntax highlighting has semantic colors inside code blocks, separate
-        # from the Research shell and action palette.
-        shell_css = re.sub(r"\.syntax-(?:keyword|string|comment|number)\s*\{[^}]*\}", "", self.css)
+        # Code and syntax highlighting have their own content palette.
+        shell_css = re.sub(r"(?:code:not\(\.dataset-name\)|\.syntax-(?:keyword|string|comment|number))\s*\{[^}]*\}", "", self.css)
         artifacts = shell_css + self.html + self.favicon
         # The reference's Submit accent and hover are the shell's chromatic tokens.
         yellows = {(0xFE, 0xD4, 0x2B), (0xF5, 0xC4, 0x00)}

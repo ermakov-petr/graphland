@@ -67,8 +67,16 @@
     for (const table of document.querySelectorAll('.data-table')) {
       const header = table.tHead?.rows[0];
       if (!header || ![...table.tBodies].some(body => body.rows.length)) continue;
-      const labels = [...header.cells].map(cell =>
-        (cell.querySelector('.sort-label') || cell).textContent.trim().replace(/\s+/g, ' '));
+      const labels = [...header.cells].map(cell => {
+        const label = cell.querySelector('.sort-label') || cell;
+        const name = label.querySelector('.dataset-name');
+        if (!name) return document.createTextNode(label.textContent.trim().replace(/\s+/g, ' '));
+        const parts = document.createDocumentFragment();
+        parts.append(name.cloneNode(true));
+        const metric = label.querySelector('small');
+        if (metric) parts.append(' ', metric.textContent);
+        return parts;
+      });
       const records = document.createElement('div');
       records.className = 'print-tables';
       const context = table.id === 'leaderboard-table'
@@ -85,7 +93,7 @@
         record.createTHead().insertRow().append(heading);
         const values = record.createTBody();
         [...row.cells].slice(1).forEach((cell, index) => {
-          const field = document.createElement('th'); field.scope = 'row'; field.textContent = labels[index + 1];
+          const field = document.createElement('th'); field.scope = 'row'; field.append(labels[index + 1].cloneNode(true));
           const value = cloneForPrint(cell);
           values.insertRow().append(field, value);
         });
