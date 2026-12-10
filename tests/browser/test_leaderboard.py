@@ -2873,16 +2873,26 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertEqual(task.get_attribute('aria-selected'), 'true')
                 self.assertEqual(rank.get_attribute('aria-sort'), 'descending')
 
+    def scroll_table_left_with_keyboard(self):
+        viewport = self.page.locator('.table-scroll')
+        viewport.focus()
+        before = viewport.evaluate('v => v.scrollLeft')
+        self.page.keyboard.press('ArrowLeft')
+        current = viewport.evaluate('v => v.scrollLeft')
+        self.assertGreater(current, 0)
+        self.assertLess(current, before)
+        return current
+
     def test_linked_sort_reveals_after_history_without_resetting_manual_scroll(self):
         self.page.set_viewport_size({'width':375,'height':900})
         self.page.emulate_media(reduced_motion='reduce')
         self.open('?task=node_regression&sort=web-traffic&order=desc')
         viewport=self.page.locator('.table-scroll')
         self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
-        viewport.evaluate('(e)=>e.scrollLeft=100')
+        position = self.scroll_table_left_with_keyboard()
         self.page.locator('#model-search').fill('Demo')
         self.page.wait_for_timeout(300)
-        self.assertEqual(viewport.evaluate('(e)=>e.scrollLeft'),100)
+        self.assertEqual(viewport.evaluate('(e)=>e.scrollLeft'), position)
         self.page.locator('#task-tab-multiclass_node_classification').click()
         self.page.go_back()
         self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
@@ -2908,11 +2918,17 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 }""")
                 self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
                 if manual:
-                    viewport.evaluate('v => v.scrollLeft = 100')
+                    viewport.hover()
+                    before = viewport.evaluate('v => v.scrollLeft')
+                    self.page.mouse.wheel(-120, 0)
+                    self.page.wait_for_function(
+                        "x => Math.abs(document.querySelector('.table-scroll').scrollLeft - x) <= 1",
+                        arg=before - 120)
+                    position = viewport.evaluate('v => v.scrollLeft')
                 self.page.locator('#loading-width').evaluate('e => e.remove()')
                 self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
                 if manual:
-                    self.assertEqual(viewport.evaluate('v => v.scrollLeft'), 100)
+                    self.assertEqual(viewport.evaluate('v => v.scrollLeft'), position)
                 else:
                     self.assertAlmostEqual(viewport.evaluate('v => v.scrollLeft'),
                                            viewport.evaluate('v => v.scrollWidth - v.clientWidth'), delta=1)
@@ -2932,14 +2948,26 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.page.set_viewport_size({'width': 390, 'height': 900})
                 self.open('?task=node_regression&sort=web-traffic&order=desc')
                 self.page.wait_for_function(aligned)
+                # Both size changes can finish before ResizeObserver delivers
+                # its first notification. A browser clamp is not reader input.
+                self.assertTrue(viewport.evaluate("""v => {
+                    const table = v.querySelector('table');
+                    const count = table.style.getPropertyValue('--dataset-count');
+                    const before = v.scrollLeft;
+                    table.style.setProperty('--dataset-count', '3');
+                    const clamped = v.scrollLeft;
+                    table.style.setProperty('--dataset-count', count);
+                    return clamped < before;
+                }"""))
+                self.page.wait_for_function(aligned)
                 self.page.set_viewport_size({'width': 320, 'height': 900})
                 self.page.wait_for_function(aligned)
                 if manual:
-                    viewport.evaluate('v => v.scrollLeft = 100')
+                    position = self.scroll_table_left_with_keyboard()
                 self.page.set_viewport_size({'width': 390, 'height': 900})
                 if manual:
                     self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
-                    self.assertEqual(viewport.evaluate('v => v.scrollLeft'), 100)
+                    self.assertEqual(viewport.evaluate('v => v.scrollLeft'), position)
                 else:
                     self.page.wait_for_function(aligned)
 
@@ -2954,11 +2982,12 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.assertEqual(len(pending),1)
                 viewport=self.page.locator('.table-scroll')
                 self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
-                if manually_scrolled:viewport.evaluate('(e)=>e.scrollLeft=100')
+                if manually_scrolled:
+                    position = self.scroll_table_left_with_keyboard()
                 pending[0].fulfill(body=(ROOT/'site/assets/brand/ys-text-medium.woff2').read_bytes(),content_type='font/woff2')
                 self.page.evaluate('document.fonts.ready')
                 self.page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
-                if manually_scrolled:self.assertEqual(viewport.evaluate('(e)=>e.scrollLeft'),100)
+                if manually_scrolled:self.assertEqual(viewport.evaluate('(e)=>e.scrollLeft'), position)
                 else:self.assertGreater(viewport.evaluate('(e)=>e.scrollLeft'),500)
                 self.page.unroute('**/assets/brand/ys-text-medium.woff2')
 

@@ -674,6 +674,7 @@
     tableHintFrame = window.requestAnimationFrame(() => {
       tableHintFrame = 0;
       const scroll = elements.tableScroll;
+      linkedColumnReveal?.();
       // A large-text header must not take most of a short table viewport.
       // Keep horizontal pinning, but let this header scroll vertically.
       scroll.classList.toggle("free-table-header", scroll.clientHeight > 0
@@ -688,34 +689,48 @@
   }
 
   function bindTableHint() {
-    elements.tableScroll.addEventListener("scroll", scheduleTableHint, { passive: true });
+    const viewport = elements.tableScroll;
+    viewport.addEventListener("scroll", scheduleTableHint, { passive: true });
     window.addEventListener("resize", scheduleTableHint);
     if (typeof ResizeObserver === "function") {
-      elements.tableSizeObserver = new ResizeObserver(() => {
-        scheduleTableHint();
-        linkedColumnReveal?.();
-      });
-      elements.tableSizeObserver.observe(elements.tableScroll);
+      elements.tableSizeObserver = new ResizeObserver(scheduleTableHint);
+      elements.tableSizeObserver.observe(viewport);
       elements.tableSizeObserver.observe(elements.table);
       elements.tableSizeObserver.observe(elements.tableHead);
     }
+
+    // Native resizing can clamp scrollLeft and then restore the old dimensions
+    // before ResizeObserver runs. Only reader input relinquishes the linked column.
+    const release = () => { linkedColumnReveal = null; };
+    viewport.addEventListener("wheel", (event) => {
+      if (event.deltaX || (event.shiftKey && event.deltaY)) release();
+    }, { passive: true });
+    viewport.addEventListener("keydown", (event) => {
+      if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) release();
+    });
+    viewport.addEventListener("focusin", (event) => {
+      if (event.target !== viewport) release();
+    });
+    viewport.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch") release();
+    }, { passive: true });
+    let touchOrigin;
+    viewport.addEventListener("touchstart", (event) => {
+      touchOrigin = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    viewport.addEventListener("touchmove", (event) => {
+      if (!touchOrigin || event.touches.length !== 1) return;
+      const { clientX, clientY } = event.touches[0];
+      if (Math.abs(clientX - touchOrigin.clientX) > Math.abs(clientY - touchOrigin.clientY)) release();
+    }, { passive: true });
   }
 
   function revealLinkedSortColumn() {
     const key = state.sortKey;
     const viewport = elements.tableScroll;
     if (isGlobalSort(key) || viewport.hidden) return;
-    let expectedScroll = viewport.scrollLeft;
-    // Keep the linked column visible if the table grows after its first layout.
-    // An intervening horizontal scroll hands the viewport back to the reader.
     const reveal = () => {
       if (linkedColumnReveal !== reveal || viewport.hidden) return;
-      // The browser clamps scrollLeft when a narrower table has less to scroll.
-      const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-      if (Math.abs(viewport.scrollLeft - Math.min(expectedScroll, maxScroll)) > 1) {
-        linkedColumnReveal = null;
-        return;
-      }
       const button = Array.from(elements.tableHead.querySelectorAll("[data-sort-key]"))
         .find((candidate) => candidate.dataset.sortKey === key);
       if (!button || button.disabled) return;
@@ -725,7 +740,6 @@
       const left = Math.max(bounds.left + viewport.clientLeft, first.right);
       const right = bounds.left + viewport.clientLeft + viewport.clientWidth;
       if (cell.left < left || cell.right > right) viewport.scrollLeft += cell.left - left;
-      expectedScroll = viewport.scrollLeft;
     };
     linkedColumnReveal = reveal;
     // Percentage-sized table columns can settle one frame after their new
