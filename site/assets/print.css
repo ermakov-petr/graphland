@@ -13,7 +13,7 @@
   .shell { width: 100%; max-width: none; padding-inline: 0; }
   .site-header { position: static; height: auto; margin-bottom: 12pt; background: #fff; }
   .header-inner { height: auto; padding: 0 0 8pt; }
-  .skip-link, .project-navigation, .page-actions, .dataset-index, .code-toolbar, .code-scroll-hint,
+  .skip-link, .project-navigation, .page-actions, .code-toolbar, .code-scroll-hint,
   .table-scroll-hint, .filter-row, #reset-filters, .sort-indicator, .result-status,
   .dialog-close { display: none !important; }
   .project-page { padding-bottom: 0; }

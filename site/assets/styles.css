@@ -1525,14 +1525,10 @@ button:disabled {
 .dataset-catalog :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5), :nth-child(6)) { text-align: right; }
 .dataset-catalog td:nth-child(2), .dataset-catalog td:nth-child(3) { white-space: nowrap; }
 .table-footnote, .section-note { margin-top: 14px; color: var(--gray-700); font-size: 13px; line-height: 1.6; }
-.dataset-index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; padding-block: 0 28px; }
-.dataset-index a { display: block; min-width: 0; min-height: 44px; padding-block: 12px; border-bottom: 1px solid var(--gray-200); font-size: var(--resource-size); line-height: 1.4; overflow-wrap: anywhere; }
-.dataset-index a:hover { color: var(--gray-700); }
 .dataset-description { position: relative; border-top: 1px solid var(--black); padding-block: 28px; }
 .dataset-anchor { display: block; position: absolute; top: 0; }
 .dataset-license { white-space: nowrap; }
 .dataset-name { font-family: var(--font-mono); }
-.dataset-index span.dataset-name { white-space: nowrap; }
 .dataset-description .dataset-name,
 .project-page p .dataset-name,
 .guide-notes .dataset-name { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
@@ -1590,7 +1586,6 @@ button:disabled {
   .dataset-description { padding-block: 24px; }
   .code-block { font-size: 13px; padding: 16px; }
   .code-toolbar { padding-inline: 16px; }
-  .dataset-index { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
   .project-page { padding-bottom: 40px; }
 }
 
