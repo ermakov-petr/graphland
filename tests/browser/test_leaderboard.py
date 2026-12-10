@@ -2888,6 +2888,35 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
         self.assertEqual(self.page.locator('[data-sort-key="web-traffic"]').locator('..').get_attribute('aria-sort'),'descending')
 
+    def test_linked_column_follows_late_table_width_until_manual_scroll(self):
+        self.page.set_viewport_size({'width': 320, 'height': 900})
+        # Hold the table at its three-column loading width until both initial
+        # reveal passes have finished, then let all seven columns take space.
+        self.page.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+            const style = document.createElement('style');
+            style.id = 'loading-width';
+            style.textContent = '#leaderboard-table { --dataset-count: 3 !important; }';
+            document.head.append(style);
+        });""")
+        for manual in (False, True):
+            with self.subTest(manual=manual):
+                self.open('?task=node_regression&sort=web-traffic&order=desc')
+                viewport = self.page.locator('.table-scroll')
+                self.page.wait_for_function("""() => {
+                    const v = document.querySelector('.table-scroll');
+                    return v.scrollLeft > 0 && v.scrollLeft === v.scrollWidth - v.clientWidth;
+                }""")
+                self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+                if manual:
+                    viewport.evaluate('v => v.scrollLeft = 100')
+                self.page.locator('#loading-width').evaluate('e => e.remove()')
+                self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+                if manual:
+                    self.assertEqual(viewport.evaluate('v => v.scrollLeft'), 100)
+                else:
+                    self.assertAlmostEqual(viewport.evaluate('v => v.scrollLeft'),
+                                           viewport.evaluate('v => v.scrollWidth - v.clientWidth'), delta=1)
+
     def test_linked_sort_reveals_before_fonts_and_respects_intervening_scroll(self):
         for manually_scrolled in (False,True):
             with self.subTest(manually_scrolled=manually_scrolled):

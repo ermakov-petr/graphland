@@ -31,6 +31,7 @@
 
   const elements = {};
   let tableHintFrame = 0;
+  let linkedColumnReveal = null;
   let queryReplaceTimer = 0;
   let pendingReplaceUrl = null;
   let lastQueryReplaceWrite = -Infinity;
@@ -690,7 +691,10 @@
     elements.tableScroll.addEventListener("scroll", scheduleTableHint, { passive: true });
     window.addEventListener("resize", scheduleTableHint);
     if (typeof ResizeObserver === "function") {
-      elements.tableSizeObserver = new ResizeObserver(scheduleTableHint);
+      elements.tableSizeObserver = new ResizeObserver(() => {
+        scheduleTableHint();
+        linkedColumnReveal?.();
+      });
       elements.tableSizeObserver.observe(elements.tableScroll);
       elements.tableSizeObserver.observe(elements.table);
       elements.tableSizeObserver.observe(elements.tableHead);
@@ -702,10 +706,14 @@
     const viewport = elements.tableScroll;
     if (isGlobalSort(key) || viewport.hidden) return;
     let expectedScroll = viewport.scrollLeft;
-    // Reveal the ranked column immediately, then refine late font geometry.
-    // Do not undo a user's intervening horizontal scroll in the second pass.
+    // Keep the linked column visible if the table grows after its first layout.
+    // An intervening horizontal scroll hands the viewport back to the reader.
     const reveal = () => {
-      if (state.sortKey !== key || viewport.hidden || Math.abs(viewport.scrollLeft - expectedScroll) > 1) return;
+      if (linkedColumnReveal !== reveal || viewport.hidden) return;
+      if (Math.abs(viewport.scrollLeft - expectedScroll) > 1) {
+        linkedColumnReveal = null;
+        return;
+      }
       const button = Array.from(elements.tableHead.querySelectorAll("[data-sort-key]"))
         .find((candidate) => candidate.dataset.sortKey === key);
       if (!button || button.disabled) return;
@@ -717,6 +725,7 @@
       if (cell.left < left || cell.right > right) viewport.scrollLeft += cell.left - left;
       expectedScroll = viewport.scrollLeft;
     };
+    linkedColumnReveal = reveal;
     // Percentage-sized table columns can settle one frame after their new
     // dataset count. Scroll only after that geometry reaches the viewport.
     const schedule = () => window.requestAnimationFrame(() => window.requestAnimationFrame(reveal));
@@ -725,6 +734,7 @@
   }
 
   function renderTable() {
+    linkedColumnReveal = null;
     if (!state.payload) {
       return;
     }
