@@ -159,25 +159,25 @@
       <div class="protocol-grid">
         <article>
           <span class="protocol-code">RL</span>
-          <h3>Random Low</h3>
+          <h3>Random Low, Transductive</h3>
           <p>Random stratified split with 10% train, 10% validation, and 80% test nodes. The full graph is available transductively.</p>
           <p>The boolean masks for this data split are stored in <code>split_masks_RL.csv</code>.</p>
         </article>
         <article>
           <span class="protocol-code">RH</span>
-          <h3>Random High</h3>
+          <h3>Random High, Transductive</h3>
           <p>Random stratified split with 50% train, 25% validation, and 25% test nodes. The full graph is available transductively.</p>
           <p>The boolean masks for this data split are stored in <code>split_masks_RH.csv</code>.</p>
         </article>
         <article>
           <span class="protocol-code">TH</span>
-          <h3>Temporal High</h3>
+          <h3>Temporal High, Transductive</h3>
           <p>Temporal split with 50% train, 25% validation, and 25% test nodes. The full graph is available transductively.</p>
           <p>The boolean masks for this data split are stored in <code>split_masks_TH.csv</code>.</p>
         </article>
         <article class="protocol-highlight">
           <span class="protocol-code">THI</span>
-          <h3>Temporal High · Inductive</h3>
+          <h3>Temporal High, Inductive</h3>
           <p>Uses the TH temporal split, but in the inductive setting (with three snapshots of a temporally evolving graph). During training, a snapshot with only train nodes is used; during validation, a snapshot with validation nodes added is used; during test, a final full-graph snapshot is used.</p>
           <p>The boolean masks for this data split are stored in <code>split_masks_TH.csv</code>. For the inductive setting, use the same data split file, but process the data accordingly.</p>
         </article>
