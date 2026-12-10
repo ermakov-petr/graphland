@@ -2528,11 +2528,13 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.open('?task=all')
         self.page.locator('.model-button').first.click()
         labels = {task['id']: task['metric_label'] for task in self.payload['config']['task_families']}
-        datasets = {dataset['display_name']: labels[dataset['task']] for dataset in self.payload['datasets']}
+        datasets = {dataset['id']: labels[dataset['task']] for dataset in self.payload['datasets']}
         results = self.page.locator('#dialog-content .detail-list').last.locator('div')
         self.assertGreater(results.count(), 0)
         for result in results.all():
             self.assertTrue(result.locator('dd').inner_text().startswith(datasets[result.locator('dt').inner_text()]+': '))
+        budget_names = self.page.locator('#dialog-content dd .dataset-name').all_text_contents()
+        self.assertCountEqual(budget_names, results.locator('dt').all_text_contents())
 
     def test_reproduced_submission_shows_code_and_evidence_without_status_badges(self):
         payload = copy.deepcopy(self.payload)

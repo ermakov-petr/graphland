@@ -125,7 +125,7 @@
       .map((dataset) => ({ dataset, result: getResult(submission, setting, dataset.id) }))
       .filter(({ result }) => Number.isFinite(result?.value))
       .map(({ dataset, result }) => ({
-        name: dataset.display_name || dataset.id,
+        name: dataset.id,
         trials: effectiveHparamTrials(submission, result),
       }));
     const budgets = entries.map(({ trials }) => trials);
@@ -1012,7 +1012,7 @@
       const runs = result.num_runs ?? submission.num_runs;
       const trials = effectiveHparamTrials(submission, result);
       const metric = state.tasksById.get(dataset.task)?.metric_label || dataset.metric;
-      const name = createElement("span", "dataset-name", dataset.display_name || dataset.id);
+      const name = createElement("span", "dataset-name", dataset.id);
       appendDetail(resultDetails, name, `${metric}: ${formatMetric(result, dataset)} · ${runs ?? "unknown"} runs · hyperparameter trials: ${trials ?? "unknown"}`);
     }
     if (!resultDetails.childElementCount) appendDetail(resultDetails, "Coverage", "No results submitted in this view.");
