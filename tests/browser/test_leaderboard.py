@@ -2917,6 +2917,32 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     self.assertAlmostEqual(viewport.evaluate('v => v.scrollLeft'),
                                            viewport.evaluate('v => v.scrollWidth - v.clientWidth'), delta=1)
 
+    def test_linked_column_follows_viewport_resize_until_manual_scroll(self):
+        aligned = """() => {
+            const v = document.querySelector('.table-scroll');
+            const header = v.querySelector('[data-sort-key="web-traffic"]').closest('th');
+            const model = header.parentElement.cells[0].getBoundingClientRect();
+            const column = header.getBoundingClientRect();
+            return Math.abs(column.left - model.right) <= 1
+                && Math.abs(column.right - v.getBoundingClientRect().right) <= 1;
+        }"""
+        viewport = self.page.locator('.table-scroll')
+        for manual in (False, True):
+            with self.subTest(manual=manual):
+                self.page.set_viewport_size({'width': 390, 'height': 900})
+                self.open('?task=node_regression&sort=web-traffic&order=desc')
+                self.page.wait_for_function(aligned)
+                self.page.set_viewport_size({'width': 320, 'height': 900})
+                self.page.wait_for_function(aligned)
+                if manual:
+                    viewport.evaluate('v => v.scrollLeft = 100')
+                self.page.set_viewport_size({'width': 390, 'height': 900})
+                if manual:
+                    self.page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+                    self.assertEqual(viewport.evaluate('v => v.scrollLeft'), 100)
+                else:
+                    self.page.wait_for_function(aligned)
+
     def test_linked_sort_reveals_before_fonts_and_respects_intervening_scroll(self):
         for manually_scrolled in (False,True):
             with self.subTest(manually_scrolled=manually_scrolled):

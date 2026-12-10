@@ -710,7 +710,9 @@
     // An intervening horizontal scroll hands the viewport back to the reader.
     const reveal = () => {
       if (linkedColumnReveal !== reveal || viewport.hidden) return;
-      if (Math.abs(viewport.scrollLeft - expectedScroll) > 1) {
+      // The browser clamps scrollLeft when a narrower table has less to scroll.
+      const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+      if (Math.abs(viewport.scrollLeft - Math.min(expectedScroll, maxScroll)) > 1) {
         linkedColumnReveal = null;
         return;
       }
