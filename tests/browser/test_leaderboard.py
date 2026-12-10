@@ -1942,22 +1942,28 @@ class LeaderboardBrowserTests(unittest.TestCase):
 
     def test_documentation_navigation_and_code_remain_readable_and_keyboard_accessible(self):
         self.page.emulate_media(reduced_motion='reduce')
+        dataset_ids = sorted(dataset['id'] for dataset in self.payload['datasets'])
         for width in (320, 767, 768, 1280, 1920):
             self.page.set_viewport_size({'width': width, 'height': 900})
-            self.page.goto(self.base + 'datasets.html')
+            self.page.goto(self.base + 'index.html')
+            links = self.page.locator('.dataset-catalog tbody th a')
+            self.assertEqual(sorted(links.all_text_contents()), dataset_ids)
+            self.assertTrue(links.evaluate_all(
+                "links => links.every(a => a.getAttribute('href') === 'datasets.html#' + a.textContent)"))
+            self.page.get_by_role('link', name='hm-prices', exact=True).focus()
+            self.page.keyboard.press('Enter')
+            self.page.wait_for_url('**/datasets.html#hm-prices')
             self.page.evaluate('document.fonts.ready')
-            links = self.page.locator('.dataset-index a')
-            self.assertEqual(links.count(), 9)
-            self.assertEqual(links.all_text_contents(), [
-                'web-fraud, web-topics, web-traffic', 'artnet-views, artnet-exp',
-                'city-roads-M, city-roads-L', 'city-reviews', 'avazu-ctr',
-                'hm-categories, hm-prices', 'pokec-regions', 'twitch-views', 'tolokers-2',
-            ])
-            for link in links.all():
-                bounds = link.bounding_box()
-                self.assertGreaterEqual(bounds['height'], 44)
-                self.assertGreaterEqual(bounds['x'], 0)
-                self.assertLessEqual(bounds['x'] + bounds['width'], width)
+            headings = self.page.locator('.page-intro + .dataset-descriptions article h2 .dataset-name')
+            self.assertEqual(sorted(headings.all_text_contents()), dataset_ids)
+            self.assertTrue(headings.evaluate_all("""names => names.every(name => {
+                const target = document.getElementById(name.textContent);
+                return target && target.closest('article') === name.closest('article');
+            })"""))
+            heading = self.page.get_by_role('heading', name='hm-categories and hm-prices')
+            top = heading.bounding_box()['y']
+            self.assertGreaterEqual(top, self.page.locator('.site-header').bounding_box()['height'])
+            self.assertLess(top, 900)
             access = self.page.locator('#data-access .section-description')
             self.assertTrue(access.inner_text().startswith('Download the raw datasets from '))
             self.assertIn(' (which provides all the necessary data preprocessing).', access.inner_text())
@@ -1982,14 +1988,6 @@ class LeaderboardBrowserTests(unittest.TestCase):
             if width >= 767:
                 self.assertAlmostEqual(layout['loaderTop'], layout['introTop'], delta=1)
             self.assertFalse(self.page.evaluate('document.documentElement.scrollWidth > innerWidth'))
-            target = self.page.get_by_role('link', name='hm-categories, hm-prices', exact=True)
-            target.focus()
-            self.page.keyboard.press('Enter')
-            self.page.wait_for_url('**/datasets.html#hm')
-            top = self.page.locator('#hm').bounding_box()['y']
-            header_bottom = self.page.locator('.site-header').bounding_box()['height']
-            self.assertGreaterEqual(top, header_bottom)
-            self.assertLess(top, 900)
             self.page.goto(self.base + 'getting-started.html')
             self.page.evaluate('document.fonts.ready')
             self.assertFalse(self.page.evaluate('document.documentElement.scrollWidth > innerWidth'))
