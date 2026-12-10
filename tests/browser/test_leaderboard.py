@@ -2789,13 +2789,17 @@ class LeaderboardBrowserTests(unittest.TestCase):
             with self.subTest(width=width):
                 self.page.set_viewport_size({'width':width,'height':900})
                 self.open('?task=node_regression&sort=web-traffic&order=desc')
-                self.page.wait_for_function('document.querySelector(".table-scroll").scrollLeft>500')
-                geometry=self.page.locator('[data-sort-key="web-traffic"]').evaluate('''e=>{
-                    const cell=e.parentElement.getBoundingClientRect(),first=e.closest('tr').cells[0].getBoundingClientRect(),viewport=e.closest('.table-scroll').getBoundingClientRect();
-                    return {left:cell.left,right:cell.right,firstRight:first.right,viewportRight:viewport.right};
+                # A nonzero scroll offset can be left over from the previous width.
+                # Wait for the linked column itself to reach its final position.
+                self.page.wait_for_function('''() => {
+                    const button = document.querySelector('[data-sort-key="web-traffic"]');
+                    if (!button) return false;
+                    const cell = button.parentElement.getBoundingClientRect();
+                    const first = button.closest('tr').cells[0].getBoundingClientRect();
+                    const viewport = button.closest('.table-scroll').getBoundingClientRect();
+                    return Math.abs(cell.left - first.right) <= 1
+                        && Math.abs(cell.right - viewport.right) <= 1;
                 }''')
-                self.assertAlmostEqual(geometry['left'],geometry['firstRight'],delta=1)
-                self.assertAlmostEqual(geometry['right'],geometry['viewportRight'],delta=1)
 
     def test_long_regression_values_wrap_inside_their_mobile_cells(self):
         payload=copy.deepcopy(self.payload)
