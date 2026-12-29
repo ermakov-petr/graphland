@@ -85,18 +85,11 @@
               <input id="model-search" name="q" type="search" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Search models, e.g. GCN…">
             </label>
 
-            <div class="filter-toggles">
-              <label class="toggle" for="code-filter">
-                <input id="code-filter" type="checkbox">
-                <span class="toggle-track" aria-hidden="true"><span></span></span>
-                <span>Only models with code</span>
-              </label>
-              <label class="toggle" for="hide-na-filter">
-                <input id="hide-na-filter" type="checkbox" aria-controls="leaderboard-table" checked>
-                <span class="toggle-track" aria-hidden="true"><span></span></span>
-                <span>Hide N/A columns</span>
-              </label>
-            </div>
+            <label class="toggle" for="code-filter">
+              <input id="code-filter" type="checkbox" aria-controls="leaderboard-table">
+              <span class="toggle-track" aria-hidden="true"><span></span></span>
+              <span>Only models with code</span>
+            </label>
           </div>
           <div class="filter-feedback" id="filter-feedback">
             <p id="filter-status" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -150,7 +143,6 @@
       <h2 id="legend-title">Reading the results</h2>
         <dl class="legend-list">
           <div><dt>—</dt><dd>The model submission does not include a result for this dataset.</dd></div>
-          <div><dt>N/A</dt><dd>The dataset does not support the selected experimental setting.</dd></div>
         </dl>
     </section>
 

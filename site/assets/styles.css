@@ -435,14 +435,6 @@ button {
   color: var(--gray-500);
 }
 
-.filter-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 24px;
-  min-width: 0;
-  max-width: 100%;
-}
-
 .toggle {
   position: relative;
   display: inline-flex;
@@ -638,12 +630,8 @@ button {
   text-align: left;
 }
 
-.sort-button:not(:disabled):hover {
+.sort-button:hover {
   color: var(--black);
-}
-
-.sort-button:disabled .sort-indicator {
-  visibility: hidden;
 }
 
 .sort-label {
@@ -769,16 +757,9 @@ button {
   white-space: nowrap;
 }
 
-.metric-missing,
-.metric-na {
+.metric-missing {
   color: var(--gray-500);
   font-size: 14px;
-}
-
-.metric-na {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: .04em;
 }
 
 .empty-state,

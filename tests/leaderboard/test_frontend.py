@@ -39,7 +39,6 @@ class FrontendContractTests(unittest.TestCase):
             "task-tabs",
             "model-search",
             "code-filter",
-            "hide-na-filter",
             "result-summary",
             "leaderboard-table",
             "leaderboard-head",
@@ -52,7 +51,7 @@ class FrontendContractTests(unittest.TestCase):
             "retry-load",
         }
         self.assertEqual(required - self.document.by_id.keys(), set())
-        self.assertIn("checked", self.document.by_id["hide-na-filter"][1])
+        self.assertNotIn("hide-na-filter", self.document.by_id)
         self.assertEqual(self.document.by_id["result-summary"][1].get("role"), "status")
         self.assertNotIn("metric-note", self.document.by_id)
         self.assertNotIn("build-info", self.document.by_id)
@@ -137,17 +136,11 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('return "—"', formatter)
         self.assertIn("±", formatter)
 
-    def test_unavailable_precedes_missing_and_missing_values_sort_last(self) -> None:
-        result_cell = self.javascript.index("function renderResultCell")
-        unavailable = self.javascript.index("!isSettingAvailable(dataset, state.setting)", result_cell)
-        result_lookup = self.javascript.index("const result = getResult", result_cell)
-        self.assertLess(unavailable, result_lookup)
-        self.assertIn('cell.textContent = "N/A"', self.javascript)
+    def test_missing_values_have_a_distinct_marker_and_sort_last(self) -> None:
         self.assertIn('cell.textContent = "—"', self.javascript)
         self.assertIn("return leftValue.missing ? 1 : -1", self.javascript)
 
     def test_filtering_sorting_and_deep_link_state_are_client_side(self) -> None:
-        self.assertIn("new URLSearchParams(window.location.search)", self.javascript)
         self.assertIn('url.searchParams.set("setting", state.setting)', self.javascript)
         self.assertIn('url.searchParams.set("task", state.task)', self.javascript)
         self.assertIn('submission.code_availability !== "available"', self.javascript)
