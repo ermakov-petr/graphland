@@ -624,8 +624,10 @@ class LeaderboardBrowserTests(unittest.TestCase):
         hint = self.page.locator('#catalog-scroll-hint')
         self.page.wait_for_function("!document.getElementById('catalog-scroll-hint').hidden")
         self.assertIn('catalog-scroll-hint', viewport.get_attribute('aria-describedby'))
-        self.assertTrue(self.page.get_by_text('AP is average precision and R² is the coefficient of determination.',
-                                            exact=True).is_visible())
+        binary_rows = viewport.get_by_role('row').filter(
+            has=self.page.get_by_role('cell', name='binary classification', exact=True))
+        self.assertEqual(binary_rows.count(), 4)
+        self.assertEqual(binary_rows.get_by_role('cell', name='Average precision', exact=True).count(), 4)
         hint_box = hint.bounding_box()
         table_top = viewport.bounding_box()['y']
         self.assertLessEqual(hint_box['y'] + hint_box['height'], table_top)

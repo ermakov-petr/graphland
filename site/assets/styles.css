@@ -1523,6 +1523,10 @@ button:disabled {
 .dataset-catalog tbody th { font-weight: 500; }
 .dataset-catalog :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5), :nth-child(6)) { text-align: right; }
 .dataset-catalog td:nth-child(2), .dataset-catalog td:nth-child(3) { white-space: nowrap; }
+@media screen and (min-width: 497px) {
+  /* Let long metric labels wrap before taking space from neighboring columns. */
+  .dataset-catalog td[data-print-label="Metric"] { width: 1%; }
+}
 .table-footnote, .section-note { margin-top: 14px; color: var(--gray-700); font-size: 13px; line-height: 1.6; }
 .dataset-description { position: relative; border-top: 1px solid var(--black); padding-block: 28px; }
 .dataset-anchor { display: block; position: absolute; top: 0; }
