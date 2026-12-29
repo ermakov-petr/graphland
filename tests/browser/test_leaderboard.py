@@ -161,17 +161,37 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.locator('.model-button').first.click()
         assert_monospace(self.page.locator('#model-dialog dt .dataset-name'))
 
-    def test_code_accent_excludes_dataset_names_in_prose_and_python(self):
+    def test_inline_code_accent_and_multiline_example_colors(self):
+        def assert_color(elements, expected):
+            colors = elements.evaluate_all('nodes => nodes.map(n => getComputedStyle(n).color)')
+            self.assertEqual(set(colors), {expected}, elements)
+
+        accent, black = 'rgb(138, 38, 53)', 'rgb(0, 0, 0)'
         self.page.goto(self.base + 'getting-started.html')
-        color = '(el) => getComputedStyle(el).color'
-        accent = self.page.get_by_text('split="THI"', exact=True).evaluate(color)
-        red, green, blue = map(int, re.findall(r'\d+', accent))
-        self.assertGreater(red, max(green, blue))
-        self.assertEqual(self.page.get_by_role('link', name='pyg.datasets.GraphLandDataset').evaluate(color), accent)
-        for name in self.page.get_by_text('artnet-views', exact=True).all():
-            red, green, blue = map(int, re.findall(r'\d+', name.evaluate(color)))
-            self.assertEqual(red, green)
-            self.assertEqual(green, blue)
+        assert_color(self.page.get_by_text('split="THI"', exact=True), accent)
+        assert_color(self.page.get_by_role('link', name='pyg.datasets.GraphLandDataset'), accent)
+        prose_names = self.page.locator('p .dataset-name, li .dataset-name')
+        self.assertGreater(prose_names.count(), 0)
+        self.assertTrue(prose_names.evaluate_all('''names => names.every(n =>
+            getComputedStyle(n).color === getComputedStyle(n.parentElement).color)'''))
+        assert_color(self.page.locator('pre code.language-bash'), black)
+        python = self.page.locator('pre code.language-python')
+        self.assertEqual(python.count(), 2)
+        assert_color(python, black)
+        for example in python.all():
+            for selector, expected in {
+                '.syntax-keyword': 'rgb(111, 66, 193)',
+                '.syntax-string': 'rgb(11, 114, 80)',
+                '.syntax-number': 'rgb(154, 59, 0)',
+                '.syntax-comment': 'rgb(102, 102, 102)',
+            }.items():
+                assert_color(example.locator(selector), expected)
+            # The dataset name is a string literal here, including its quotes.
+            assert_color(example.get_by_text('artnet-views', exact=True), 'rgb(11, 114, 80)')
+        self.page.goto(self.base + 'index.html')
+        assert_color(self.page.locator('pre code.language-bibtex'), black)
+        self.page.goto(self.base + 'leaderboard.html#protocol')
+        assert_color(self.page.locator('#protocol p code'), accent)
 
     def test_brand_font_404_is_detected_despite_css_family_remaining_set(self):
         self.page.route('**/assets/brand/merriweather-light.woff2',
@@ -352,27 +372,24 @@ class LeaderboardBrowserTests(unittest.TestCase):
         payload = copy.deepcopy(self.payload)
         payload['config']['default_filters']['only_models_with_code'] = True
         self.with_payload(payload)
-        self.open('?setting=RH&task=binary_node_classification&sort=city-reviews&order=desc&q=Atlas&hide_na=0')
+        self.open('?setting=RH&task=binary_node_classification&sort=city-reviews&order=desc&q=Atlas')
         self.assertTrue(self.page.locator('#code-filter').is_checked())
         reset = self.page.locator('#reset-filters')
         self.assertEqual(reset.count(), 1, 'Active filters need an accessible reset control')
         self.assertTrue(reset.is_visible())
         self.page.locator('#code-filter').focus()
         self.page.keyboard.press('Tab')
-        self.assertEqual(self.page.evaluate('document.activeElement.id'), 'hide-na-filter')
-        self.page.keyboard.press('Tab')
         self.assertEqual(self.page.evaluate('document.activeElement.id'), 'reset-filters')
         self.page.keyboard.press('Enter')
         self.page.wait_for_function("document.activeElement.id === 'model-search'")
         self.assertEqual(self.page.locator('#model-search').input_value(), '')
         self.assertFalse(self.page.locator('#code-filter').is_checked())
-        self.assertFalse(self.page.locator('#hide-na-filter').is_checked())
         self.assertFalse(reset.is_visible())
         self.assertEqual(self.page.locator('#setting-tab-RH').get_attribute('aria-selected'), 'true')
         self.assertEqual(self.page.locator('#task-tab-binary_node_classification').get_attribute('aria-selected'), 'true')
         self.assertEqual(self.page.locator('[data-sort-key="city-reviews"]').locator('..').get_attribute('aria-sort'), 'descending')
         expected = {'setting': 'RH', 'task': 'binary_node_classification', 'sort': 'city-reviews',
-                    'order': 'desc', 'code': '0', 'hide_na': '0'}
+                    'order': 'desc', 'code': '0'}
         query_after_reset = self.page.evaluate('Object.fromEntries(new URL(location.href).searchParams)')
         self.assertEqual(query_after_reset, expected)
         self.page.reload()
@@ -604,8 +621,10 @@ class LeaderboardBrowserTests(unittest.TestCase):
         hint = self.page.locator('#catalog-scroll-hint')
         self.page.wait_for_function("!document.getElementById('catalog-scroll-hint').hidden")
         self.assertIn('catalog-scroll-hint', viewport.get_attribute('aria-describedby'))
-        self.assertTrue(self.page.get_by_text('AP is average precision and R² is the coefficient of determination.',
-                                            exact=True).is_visible())
+        binary_rows = viewport.get_by_role('row').filter(
+            has=self.page.get_by_role('cell', name='binary classification', exact=True))
+        self.assertEqual(binary_rows.count(), 4)
+        self.assertEqual(binary_rows.get_by_role('cell', name='Average precision', exact=True).count(), 4)
         hint_box = hint.bounding_box()
         table_top = viewport.bounding_box()['y']
         self.assertLessEqual(hint_box['y'] + hint_box['height'], table_top)
@@ -1385,13 +1404,12 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 self.page.set_viewport_size({'width': width, 'height': 900})
                 self.open()
                 # The padding above the visual track must also activate the label.
-                for control_id in ('code-filter', 'hide-na-filter'):
-                    toggle = self.page.locator(f'label[for="{control_id}"]')
-                    self.assertGreaterEqual(toggle.bounding_box()['height'], 44)
-                    control = self.page.locator(f'#{control_id}')
-                    control.uncheck()
-                    toggle.click(position={'x': 10, 'y': 2})
-                    self.assertTrue(control.is_checked())
+                toggle = self.page.locator('label[for="code-filter"]')
+                self.assertGreaterEqual(toggle.bounding_box()['height'], 44)
+                control = self.page.get_by_role('checkbox', name='Only models with code', exact=True)
+                control.uncheck()
+                toggle.click(position={'x': 10, 'y': 2})
+                self.assertTrue(control.is_checked())
                 self.page.locator('#model-search').fill('no-such-model')
                 reset = self.page.locator('#reset-filters')
                 self.assertGreaterEqual(reset.bounding_box()['height'], 44)
@@ -1407,64 +1425,59 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 close.click(position={'x': 22, 'y': 2})
                 self.assertFalse(self.page.locator('#model-dialog').is_visible())
 
-    def test_missing_unavailable_and_negative_r2_are_distinct(self):
-        self.open('?setting=TH&task=node_regression&hide_na=0')
-        self.assertTrue(self.page.locator('[data-state="unavailable"]').count() > 0)
+    def test_missing_and_negative_r2_are_distinct(self):
+        self.open('?setting=TH&task=node_regression')
         self.assertTrue(self.page.locator('[data-state="missing"]').count() > 0)
         self.assertTrue(any(text.startswith('-') for text in self.page.locator('[data-state="value"]').all_text_contents()))
         self.assertNotIn('Reproduced', self.page.locator('#leaderboard-body').inner_text())
 
-    def test_hide_na_columns_preserves_available_datasets_and_history(self):
+    def test_table_and_print_show_only_datasets_available_in_the_selected_setting(self):
         self.open('?task=all')
-        toggle = self.page.get_by_role('checkbox', name='Hide N/A columns', exact=True)
+        self.assertEqual(self.page.get_by_role('checkbox').count(), 1)
+        self.assertTrue(self.page.get_by_role('checkbox', name='Only models with code', exact=True).is_visible())
         headers = self.page.locator('#leaderboard-head [data-sort-key]')
         all_keys = ['model', 'submitted_at'] + [dataset['id'] for dataset in self.payload['datasets']]
         unavailable = {'city-reviews', 'city-roads-M', 'city-roads-L', 'web-traffic'}
         temporal_keys = [key for key in all_keys if key not in unavailable]
         for setting in ('RL', 'RH', 'THI', 'TH'):
             self.page.get_by_role('tab', name=setting, exact=True).click()
-            self.assertTrue(toggle.is_checked())
             expected = temporal_keys if setting in ('TH', 'THI') else all_keys
             self.assertEqual(headers.evaluate_all('(buttons) => buttons.map(button => button.dataset.sortKey)'), expected)
 
-        # An available dataset remains visible even if every submitted result is missing.
-        index = self.page.locator('[data-sort-key="hm-prices"]').evaluate('(button) => button.closest("th").cellIndex')
+        # An available column remains visible even when every reported value is missing.
         rows = self.page.locator('#leaderboard-body tr')
+        index = self.page.locator('[data-sort-key="hm-prices"]').evaluate('(button) => button.closest("th").cellIndex')
         self.assertGreater(rows.count(), 0)
         self.assertEqual(rows.locator(f'td:nth-child({index + 1})').all_text_contents(), ['—'] * rows.count())
-        self.assertEqual(rows.locator('[data-state="unavailable"]').count(), 0)
-
-        toggle.focus()
-        history_length = self.page.evaluate('history.length')
-        self.page.keyboard.press('Space')
-        self.assertTrue(toggle.evaluate('(control) => control === document.activeElement'))
-        self.assertFalse(toggle.is_checked())
-        self.assertEqual(self.page.evaluate('history.length'), history_length)
-        self.assertEqual(self.page.evaluate('new URL(location.href).searchParams.get("hide_na")'), '0')
-        self.assertEqual(headers.evaluate_all('(buttons) => buttons.map(button => button.dataset.sortKey)'), all_keys)
-        self.assertEqual(rows.locator('[data-state="unavailable"]').all_text_contents(),
-                         ['N/A'] * (len(unavailable) * rows.count()))
-
         self.page.evaluate('window.dispatchEvent(new Event("beforeprint"))')
-        print_cells = self.page.locator('.print-record td.metric-na')
-        self.assertEqual(print_cells.count(), len(unavailable) * rows.count())
+        records = self.page.locator('.print-record')
+        self.assertEqual(records.count(), rows.count())
+        for record in records.all():
+            self.assertEqual(record.locator('tbody th .dataset-name').all_text_contents(), temporal_keys[2:])
         self.page.evaluate('window.dispatchEvent(new Event("afterprint"))')
 
-        self.page.reload()
-        self.page.wait_for_function("document.getElementById('leaderboard-panel').getAttribute('aria-busy') === 'false'")
-        self.assertFalse(toggle.is_checked())
-        self.page.go_back()
-        self.page.wait_for_function("document.getElementById('hide-na-filter').checked")
-        self.assertTrue(toggle.is_checked())
-        self.assertEqual(headers.count(), len(temporal_keys))
-        self.page.go_forward()
-        self.page.wait_for_function("!document.getElementById('hide-na-filter').checked")
-        self.assertFalse(toggle.is_checked())
-        self.assertEqual(headers.count(), len(all_keys))
-        toggle.press('Space')
-        self.assertTrue(toggle.is_checked())
-        self.assertIsNone(self.page.evaluate('new URL(location.href).searchParams.get("hide_na")'))
-        self.assertEqual(headers.count(), len(temporal_keys))
+    def test_legacy_na_urls_keep_supported_filters_and_cannot_reveal_unavailable_columns(self):
+        for value in ('0', '1'):
+            with self.subTest(value=value):
+                self.open(f'?setting=TH&task=all&q=Atlas&code=1&source=archive&hide_na={value}#results')
+                expected_query = {'setting': 'TH', 'task': 'all', 'q': 'Atlas', 'code': '1', 'source': 'archive'}
+                query = 'Object.fromEntries(new URL(location.href).searchParams)'
+                self.assertEqual(self.page.evaluate(query), expected_query)
+                self.assertEqual(self.page.evaluate('location.hash'), '#results')
+                city = self.page.locator('[data-sort-key="city-reviews"]')
+                self.assertEqual(city.count(), 0)
+                self.assertEqual(self.page.locator('#model-search').input_value(), 'Atlas')
+                self.assertTrue(self.page.locator('#code-filter').is_checked())
+                self.page.get_by_role('tab', name='RH', exact=True).click()
+                self.assertEqual(city.count(), 1)
+                self.page.go_back()
+                self.page.wait_for_function("document.getElementById('setting-tab-TH').getAttribute('aria-selected') === 'true'")
+                self.assertEqual(city.count(), 0)
+                self.assertEqual(self.page.evaluate(query), expected_query)
+                self.page.go_forward()
+                self.page.wait_for_function("document.getElementById('setting-tab-RH').getAttribute('aria-selected') === 'true'")
+                self.assertEqual(city.count(), 1)
+                self.assertEqual(self.page.evaluate(query), {**expected_query, 'setting': 'RH'})
 
     def test_matching_model_with_no_current_view_results_has_specific_empty_state(self):
         payload = copy.deepcopy(self.payload)
@@ -1807,7 +1820,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
                     actual = style(selector)
                     for key in ('family', 'size', 'weight', 'line', 'color'):
                         self.assertEqual(actual[key], body_style[key], (selector, key, width))
-                self.assertEqual(self.page.locator('.legend-list dt').all_text_contents(), ['—', 'N/A'])
+                self.assertEqual(self.page.locator('.legend-list dt').all_text_contents(), ['—'])
                 self.assertEqual(self.page.locator('.public-warning').inner_text(),
                                  'Note that the GitHub Issue, draft pull request, and submission discussion are public.')
                 if width >= 1280:
@@ -1956,6 +1969,12 @@ class LeaderboardBrowserTests(unittest.TestCase):
             self.page.evaluate('document.fonts.ready')
             headings = self.page.locator('.page-intro + .dataset-descriptions article h2 .dataset-name')
             self.assertEqual(sorted(headings.all_text_contents()), dataset_ids)
+            self.assertTrue(headings.evaluate_all("""names => names.every(name => {
+                const style = getComputedStyle(name);
+                return style.fontFamily.includes('YSText') && style.fontWeight === '500';
+            })"""))
+            self.assertTrue(self.page.locator('.dataset-description p .dataset-name').evaluate_all(
+                "names => names.length > 0 && names.every(n => getComputedStyle(n).fontFamily.includes('monospace'))"))
             self.assertTrue(headings.evaluate_all("""names => names.every(name => {
                 const target = document.getElementById(name.textContent);
                 return target && target.closest('article') === name.closest('article');
@@ -2219,7 +2238,9 @@ class LeaderboardBrowserTests(unittest.TestCase):
                 submission['results'].append(result)
         payload['submissions'][0]['results'].append({'setting': 'TH', 'dataset': 'city-roads-M', 'value': 999, 'num_runs': 3})
         self.with_payload(payload)
-        self.open('?task=node_regression&setting=TH&hide_na=0')
+        self.open('?task=node_regression&setting=TH')
+        self.assertEqual(self.page.locator('[data-sort-key="city-roads-M"]').count(), 0,
+                         'An erroneous score for an unavailable setting must not expose the column')
 
         def assert_emphasis(tied):
             for index, submission in enumerate(payload['submissions']):
@@ -2240,7 +2261,7 @@ class LeaderboardBrowserTests(unittest.TestCase):
         assert_emphasis(tied={2})
         sort.click()
         assert_emphasis(tied={2})
-        self.assertEqual(self.page.locator('[data-state="missing"].metric-best, [data-state="unavailable"].metric-best').count(), 0)
+        self.assertEqual(self.page.locator('[data-state="missing"].metric-best').count(), 0)
         self.page.locator('#model-search').fill(payload['submissions'][3]['model_name'])
         self.assertEqual(self.page.locator('#leaderboard-body tr').count(), 1)
         self.assertEqual(self.page.locator('#leaderboard-body td[data-state="value"]').first.get_attribute('data-best'), 'true')
@@ -2571,24 +2592,20 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.assertEqual(printed.get_by_text('Reproduced', exact=True).count(), 0)
         self.page.evaluate("dispatchEvent(new Event('afterprint'))")
 
-    def test_unavailable_sort_headers_explain_the_setting_without_action_arrows(self):
-        self.open('?setting=TH&task=all&hide_na=0')
-        unavailable = self.page.locator('.sort-button:disabled')
-        self.assertEqual(unavailable.count(), 4)
-        before = self.page.url
-        for button in unavailable.all():
-            self.assertIn(': unavailable in TH', button.get_attribute('aria-label'))
-            self.assertNotIn(': sort ', button.get_attribute('aria-label'))
-            self.assertEqual(button.locator('.sort-indicator').evaluate('(e)=>getComputedStyle(e).visibility'), 'hidden')
-            self.assertEqual(button.evaluate('(e)=>e.closest("th").title'), 'This dataset does not support TH.')
-            button.evaluate('(e)=>e.click()')
-            self.assertEqual(self.page.url, before)
+    def test_sort_on_unavailable_dataset_falls_back_to_date(self):
+        self.open('?setting=TH&task=all&sort=city-reviews&order=asc')
+        self.assertEqual(self.page.locator('[data-sort-key="city-reviews"]').count(), 0)
+        self.assertEqual(self.page.locator('[data-sort-key="submitted_at"]').locator('..').get_attribute('aria-sort'),
+                         'descending')
+        query = self.page.evaluate('Object.fromEntries(new URL(location.href).searchParams)')
+        self.assertNotIn('sort', query)
+        self.assertNotIn('order', query)
         self.page.get_by_role('tab', name='RH', exact=True).click()
-        self.assertEqual(self.page.locator('.sort-button:disabled').count(), 0)
         button = self.page.locator('[data-sort-key="city-reviews"]')
-        self.assertIn(': sort ', button.get_attribute('aria-label'))
-        self.assertEqual(button.locator('.sort-indicator').evaluate('(e)=>getComputedStyle(e).visibility'), 'visible')
-        self.assertEqual(button.evaluate('(e)=>e.closest("th").title'), '')
+        self.assertTrue(button.is_enabled())
+        self.assertIn(': sort descending', button.get_attribute('aria-label'))
+        button.click()
+        self.assertEqual(button.locator('..').get_attribute('aria-sort'), 'descending')
 
     def test_single_submission_count_remains_accessible_without_visible_summary(self):
         payload = copy.deepcopy(self.payload)

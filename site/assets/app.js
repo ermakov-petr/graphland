@@ -19,7 +19,6 @@
     task: DEFAULT_TASK,
     search: "",
     codeOnly: false,
-    hideUnavailable: true,
     sortKey: DATE_SORT_KEY,
     sortDirection: "desc",
     dialogTrigger: null,
@@ -43,7 +42,6 @@
     elements.taskGroup = elements.taskTabs.parentElement;
     elements.search = document.getElementById("model-search");
     elements.codeFilter = document.getElementById("code-filter");
-    elements.hideUnavailable = document.getElementById("hide-na-filter");
     elements.filterFeedback = document.getElementById("filter-feedback");
     elements.filterStatus = document.getElementById("filter-status");
     elements.resetFilters = document.getElementById("reset-filters");
@@ -301,7 +299,13 @@
   }
 
   function readQueryState() {
-    const params = new URLSearchParams(window.location.search);
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
+    if (params.has("hide_na")) {
+      // Old bookmarks may request unavailable columns. Keep the rest of the link intact.
+      params.delete("hide_na");
+      window.history.replaceState(window.history.state, "", url);
+    }
     const setting = params.get("setting");
     const task = params.get("task");
     state.setting = SETTING_IDS.includes(setting) ? setting : "RL";
@@ -309,7 +313,6 @@
     state.search = (params.get("q") || "").slice(0, 200);
     state.queryCodeExplicit = ["0", "1"].includes(params.get("code"));
     state.codeOnly = state.queryCodeExplicit ? params.get("code") === "1" : Boolean(state.payload?.config?.default_filters?.only_models_with_code);
-    state.hideUnavailable = params.get("hide_na") !== "0";
     const order = params.get("order");
     state.sortKey = (params.get("sort") || DATE_SORT_KEY).slice(0, 64);
     state.sortDirection = order === "asc" || order === "desc" ? order : (state.sortKey === DATE_SORT_KEY ? "desc" : "asc");
@@ -323,7 +326,6 @@
     url.searchParams.set("setting", state.setting);
     url.searchParams.set("task", state.task);
     for (const [key, value] of [["q", state.search.trim()], ["code", state.codeOnly ? "1" : "0"],
-      ["hide_na", state.hideUnavailable ? null : "0"],
       ["sort", defaultSort ? null : state.sortKey],
       ["order", defaultSort ? null : state.sortDirection],
       ["submission", state.dialogSubmissionId]]) {
@@ -392,11 +394,12 @@
     );
   }
 
-  function taskDatasets() {
+  function visibleDatasets() {
     if (!state.payload) {
       return [];
     }
-    return state.payload.datasets.filter((dataset) => state.task === "all" || dataset.task === state.task);
+    return state.payload.datasets.filter((dataset) =>
+      (state.task === "all" || dataset.task === state.task) && isSettingAvailable(dataset, state.setting));
   }
 
   function filteredSubmissions() {
@@ -438,15 +441,11 @@
     const button = createElement("button", "sort-button");
     button.type = "button";
     button.dataset.sortKey = key;
-    button.disabled = !isGlobalSort(key) && !isSettingAvailable(state.datasetsById.get(key), state.setting);
     const directionText = active
       ? (state.sortDirection === "asc" ? "descending" : "ascending")
       : (key === "model" ? "ascending" : "descending");
     const visibleLabel = [label, secondaryLabel].filter(Boolean).join(" ");
-    button.setAttribute("aria-label", button.disabled
-      ? `${visibleLabel}: unavailable in ${state.setting}`
-      : `${visibleLabel}: sort ${directionText}`);
-    if (button.disabled) th.title = `This dataset does not support ${state.setting}.`;
+    button.setAttribute("aria-label", `${visibleLabel}: sort ${directionText}`);
     button.addEventListener("click", () => setSort(key));
 
     const labelContainer = createElement("span", "sort-label");
@@ -489,8 +488,7 @@
     if (focusedSort) {
       const buttons = Array.from(elements.tableHead.querySelectorAll("[data-sort-key]"));
       const replacement = buttons.find((button) => button.dataset.sortKey === focusedSort);
-      const focusTarget = replacement && !replacement.disabled
-        ? replacement : buttons.find((button) => button.dataset.sortKey === "model");
+      const focusTarget = replacement || buttons.find((button) => button.dataset.sortKey === "model");
       focusTarget?.focus({ preventScroll: true });
     }
   }
@@ -571,19 +569,6 @@
   function renderResultCell(row, submission, dataset, bestResult) {
     const cell = document.createElement("td");
     const datasetLabel = dataset.id;
-
-    // Availability takes precedence over the presence or absence of a submitted result.
-    if (!isSettingAvailable(dataset, state.setting)) {
-      cell.className = "metric-na";
-      cell.dataset.state = "unavailable";
-      cell.textContent = "N/A";
-      cell.setAttribute(
-        "aria-label",
-        `${datasetLabel} is not available in the ${state.setting} setting`,
-      );
-      row.append(cell);
-      return;
-    }
 
     const result = getResult(submission, state.setting, dataset.id);
     if (!result || !Number.isFinite(result.value)) {
@@ -733,7 +718,7 @@
       if (linkedColumnReveal !== reveal || viewport.hidden) return;
       const button = Array.from(elements.tableHead.querySelectorAll("[data-sort-key]"))
         .find((candidate) => candidate.dataset.sortKey === key);
-      if (!button || button.disabled) return;
+      if (!button) return;
       const bounds = viewport.getBoundingClientRect();
       const first = elements.tableHead.rows[0].cells[0].getBoundingClientRect();
       const cell = button.parentElement.getBoundingClientRect();
@@ -755,16 +740,15 @@
       return;
     }
 
-    const datasets = taskDatasets().filter((dataset) => !state.hideUnavailable
-      || isSettingAvailable(dataset, state.setting));
+    const datasets = visibleDatasets();
     elements.table.style.setProperty("--dataset-count", String(datasets.length));
-    if (!isGlobalSort(state.sortKey) && !datasets.some((dataset) => dataset.id === state.sortKey && isSettingAvailable(dataset, state.setting))) {
+    if (!isGlobalSort(state.sortKey) && !datasets.some((dataset) => dataset.id === state.sortKey)) {
       resetSort();
       if (!tabGesture) writeQueryState();
     }
     const task = state.tasksById.get(state.task);
-    const hasSliceResult = (submission) => datasets.some((dataset) => isSettingAvailable(dataset, state.setting)
-      && Number.isFinite(getResult(submission, state.setting, dataset.id)?.value));
+    const hasSliceResult = (submission) => datasets.some((dataset) =>
+      Number.isFinite(getResult(submission, state.setting, dataset.id)?.value));
     const matching = filteredSubmissions();
     const sliceSubmissions = state.payload.submissions.filter(hasSliceResult);
     const sliceCount = sliceSubmissions.length;
@@ -803,7 +787,6 @@
   function render() {
     elements.search.value = state.search;
     elements.codeFilter.checked = state.codeOnly;
-    elements.hideUnavailable.checked = state.hideUnavailable;
     setActiveTabs();
     renderTable();
     syncDialogWithUrl();
@@ -994,7 +977,8 @@
       appendDetail(details, "Legacy GraphLand reference", submission.graphland_ref);
     }
     appendDetail(details, "Method type", methodLabel(submission.method_type));
-    const budgetSummary = summarizeHparamTrials(submission, taskDatasets(), state.setting);
+    const datasets = visibleDatasets();
+    const budgetSummary = summarizeHparamTrials(submission, datasets, state.setting);
     const budgetDetails = document.createDocumentFragment();
     budgetDetails.append(`${budgetSummary.label}. `);
     budgetSummary.entries.forEach(({ name, trials }, index) => {
@@ -1032,9 +1016,9 @@
 
     const resultDetails = createElement("dl", "detail-list");
     const resultHeading = createElement("h3", "result-details-heading", `Results in ${state.setting} · ${state.tasksById.get(state.task)?.label || "All datasets"}`);
-    for (const dataset of taskDatasets()) {
+    for (const dataset of datasets) {
       const result = getResult(submission, state.setting, dataset.id);
-      if (!result || !isSettingAvailable(dataset, state.setting)) continue;
+      if (!result) continue;
       const runs = result.num_runs ?? submission.num_runs;
       const trials = effectiveHparamTrials(submission, result);
       const metric = state.tasksById.get(dataset.task)?.metric_label || dataset.metric;
@@ -1124,11 +1108,6 @@
       writeQueryState();
       renderTable();
     });
-    elements.hideUnavailable.addEventListener("change", () => {
-      state.hideUnavailable = elements.hideUnavailable.checked;
-      writeQueryState();
-      renderTable();
-    });
     elements.resetFilters.addEventListener("click", () => {
       state.search = "";
       state.codeOnly = false;
@@ -1197,7 +1176,7 @@
     elements.resultSummary.classList.toggle("visually-hidden", !loading);
     const taskGroupHadFocus = document.activeElement === elements.taskGroup;
     [...elements.settingTabs.querySelectorAll("button"), ...elements.taskTabs.querySelectorAll("button"),
-      elements.search, elements.codeFilter, elements.hideUnavailable, elements.resetFilters, elements.mobileDateSort]
+      elements.search, elements.codeFilter, elements.resetFilters, elements.mobileDateSort]
       .forEach((control) => { control.disabled = loading || !state.loaded; });
     // Keep the group reachable while its tabs are disabled, then move focus
     // to the selected tab if the reader is still on the group.

@@ -106,9 +106,8 @@ a {
 }
 
 @media screen {
-  code:not(.dataset-name) { color: #8a2635; }
+  :where(p, li) > code:not(.dataset-name) { color: #8a2635; }
   code > .text-link { color: inherit; }
-  .code-block .dataset-name { color: var(--black); }
 }
 
 p,
@@ -436,14 +435,6 @@ button {
   color: var(--gray-500);
 }
 
-.filter-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 24px;
-  min-width: 0;
-  max-width: 100%;
-}
-
 .toggle {
   position: relative;
   display: inline-flex;
@@ -639,12 +630,8 @@ button {
   text-align: left;
 }
 
-.sort-button:not(:disabled):hover {
+.sort-button:hover {
   color: var(--black);
-}
-
-.sort-button:disabled .sort-indicator {
-  visibility: hidden;
 }
 
 .sort-label {
@@ -770,16 +757,9 @@ button {
   white-space: nowrap;
 }
 
-.metric-missing,
-.metric-na {
+.metric-missing {
   color: var(--gray-500);
   font-size: 14px;
-}
-
-.metric-na {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: .04em;
 }
 
 .empty-state,
@@ -1524,12 +1504,16 @@ button:disabled {
 .dataset-catalog tbody th { font-weight: 500; }
 .dataset-catalog :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5), :nth-child(6)) { text-align: right; }
 .dataset-catalog td:nth-child(2), .dataset-catalog td:nth-child(3) { white-space: nowrap; }
+@media screen and (min-width: 497px) {
+  /* Let long metric labels wrap before taking space from neighboring columns. */
+  .dataset-catalog td[data-print-label="Metric"] { width: 1%; }
+}
 .table-footnote, .section-note { margin-top: 14px; color: var(--gray-700); font-size: 13px; line-height: 1.6; }
 .dataset-description { position: relative; border-top: 1px solid var(--black); padding-block: 28px; }
 .dataset-anchor { display: block; position: absolute; top: 0; }
 .dataset-license { white-space: nowrap; }
 .dataset-name { font-family: var(--font-mono); }
-.dataset-description .dataset-name,
+.dataset-description > h2 .dataset-name { font-family: inherit; }
 .project-page p .dataset-name,
 .guide-notes .dataset-name { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 .code-block { max-width: var(--code-width); margin: 20px 0; padding: 24px; overflow-x: auto; border: 1px solid var(--gray-200); border-radius: 0; background: var(--gray-100); font-size: 14px; line-height: 1.7; tab-size: 4; }
