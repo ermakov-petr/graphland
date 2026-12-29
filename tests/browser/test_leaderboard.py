@@ -161,17 +161,37 @@ class LeaderboardBrowserTests(unittest.TestCase):
         self.page.locator('.model-button').first.click()
         assert_monospace(self.page.locator('#model-dialog dt .dataset-name'))
 
-    def test_code_accent_excludes_dataset_names_in_prose_and_python(self):
+    def test_inline_code_accent_and_multiline_example_colors(self):
+        def assert_color(elements, expected):
+            colors = elements.evaluate_all('nodes => nodes.map(n => getComputedStyle(n).color)')
+            self.assertEqual(set(colors), {expected}, elements)
+
+        accent, black = 'rgb(138, 38, 53)', 'rgb(0, 0, 0)'
         self.page.goto(self.base + 'getting-started.html')
-        color = '(el) => getComputedStyle(el).color'
-        accent = self.page.get_by_text('split="THI"', exact=True).evaluate(color)
-        red, green, blue = map(int, re.findall(r'\d+', accent))
-        self.assertGreater(red, max(green, blue))
-        self.assertEqual(self.page.get_by_role('link', name='pyg.datasets.GraphLandDataset').evaluate(color), accent)
-        for name in self.page.get_by_text('artnet-views', exact=True).all():
-            red, green, blue = map(int, re.findall(r'\d+', name.evaluate(color)))
-            self.assertEqual(red, green)
-            self.assertEqual(green, blue)
+        assert_color(self.page.get_by_text('split="THI"', exact=True), accent)
+        assert_color(self.page.get_by_role('link', name='pyg.datasets.GraphLandDataset'), accent)
+        prose_names = self.page.locator('p .dataset-name, li .dataset-name')
+        self.assertGreater(prose_names.count(), 0)
+        self.assertTrue(prose_names.evaluate_all('''names => names.every(n =>
+            getComputedStyle(n).color === getComputedStyle(n.parentElement).color)'''))
+        assert_color(self.page.locator('pre code.language-bash'), black)
+        python = self.page.locator('pre code.language-python')
+        self.assertEqual(python.count(), 2)
+        assert_color(python, black)
+        for example in python.all():
+            for selector, expected in {
+                '.syntax-keyword': 'rgb(111, 66, 193)',
+                '.syntax-string': 'rgb(11, 114, 80)',
+                '.syntax-number': 'rgb(154, 59, 0)',
+                '.syntax-comment': 'rgb(102, 102, 102)',
+            }.items():
+                assert_color(example.locator(selector), expected)
+            # The dataset name is a string literal here, including its quotes.
+            assert_color(example.get_by_text('artnet-views', exact=True), 'rgb(11, 114, 80)')
+        self.page.goto(self.base + 'index.html')
+        assert_color(self.page.locator('pre code.language-bibtex'), black)
+        self.page.goto(self.base + 'leaderboard.html#protocol')
+        assert_color(self.page.locator('#protocol p code'), accent)
 
     def test_brand_font_404_is_detected_despite_css_family_remaining_set(self):
         self.page.route('**/assets/brand/merriweather-light.woff2',
@@ -1956,6 +1976,12 @@ class LeaderboardBrowserTests(unittest.TestCase):
             self.page.evaluate('document.fonts.ready')
             headings = self.page.locator('.page-intro + .dataset-descriptions article h2 .dataset-name')
             self.assertEqual(sorted(headings.all_text_contents()), dataset_ids)
+            self.assertTrue(headings.evaluate_all("""names => names.every(name => {
+                const style = getComputedStyle(name);
+                return style.fontFamily.includes('YSText') && style.fontWeight === '500';
+            })"""))
+            self.assertTrue(self.page.locator('.dataset-description p .dataset-name').evaluate_all(
+                "names => names.length > 0 && names.every(n => getComputedStyle(n).fontFamily.includes('monospace'))"))
             self.assertTrue(headings.evaluate_all("""names => names.every(name => {
                 const target = document.getElementById(name.textContent);
                 return target && target.closest('article') === name.closest('article');

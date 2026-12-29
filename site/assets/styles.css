@@ -106,9 +106,8 @@ a {
 }
 
 @media screen {
-  code:not(.dataset-name) { color: #8a2635; }
+  :where(p, li) > code:not(.dataset-name) { color: #8a2635; }
   code > .text-link { color: inherit; }
-  .code-block .dataset-name { color: var(--black); }
 }
 
 p,
@@ -1529,7 +1528,7 @@ button:disabled {
 .dataset-anchor { display: block; position: absolute; top: 0; }
 .dataset-license { white-space: nowrap; }
 .dataset-name { font-family: var(--font-mono); }
-.dataset-description .dataset-name,
+.dataset-description > h2 .dataset-name { font-family: inherit; }
 .project-page p .dataset-name,
 .guide-notes .dataset-name { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 .code-block { max-width: var(--code-width); margin: 20px 0; padding: 24px; overflow-x: auto; border: 1px solid var(--gray-200); border-radius: 0; background: var(--gray-100); font-size: 14px; line-height: 1.7; tab-size: 4; }
